@@ -15,6 +15,10 @@ An OBS Studio plugin for Linux. It joins OBS and the [Ward-Beck Audio Tap](https
 
 ## Install
 
+It comes with the [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) for Linux: its installer puts it into OBS when you have OBS (line `obs`; `bash install.sh --with obs` when OBS comes later).
+
+Alone, from this repo or its release:
+
 ```sh
 ./install.sh          # for you only, no sudo
 ```
