@@ -1,0 +1,20 @@
+# Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
+# The OBS module (a shared library that OBS loads).
+[package]
+name = "wbs-obs"
+version = "26.12.16"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "wbs_tap"
+crate-type = ["cdylib"]
+# The symbols of libobs come from the OBS process, so a test program of this crate cannot link. The tests are in core/.
+test = false
+doctest = false
+
+[dependencies]
+wbs-obs-core = { path = "../core" }
+wbs-mxl = { git = "https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core.git" }
+serde_json = "1"
