@@ -20,7 +20,7 @@ const API = 'https://api.github.com/repos/WardBeckSystems/Ward-Beck-OBS-Plugin/r
 const FILES: Record<string, string> = { LINUX: 'wbs-tap-obs-linux-x86_64.tar.gz' };
 /** What the WBS TAP source offers in OBS (README: MASTER, SUB 1-8, AUX 1-4). */
 const OFFERS = ['MASTER', 'SUB 1-8', 'AUX 1-4', 'ALL STREAMS'];
-const LINK_ROWS = 8;
+const LINK_ROWS = 6;
 
 const esc = (v: unknown): string => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -78,6 +78,7 @@ export class ObsView {
       <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M830</span></div>
       <div class="wbs-mod-grp" data-title="WBS TAP FOR OBS">${dotName(version || 'RELEASES', 12, 'obs-ver', version ? 'green' : 'red')}</div>
       <a class="wbs-key obs-get" href="${esc(href)}" target="_blank" rel="noopener" title="${esc(tip)}">${esc(key)}</a>
+      <p class="obs-also" title="The Tap's installer puts the plugin into OBS when OBS is there (line obs; bash install.sh --with obs when OBS comes later)">ALSO IN THE TAP'S INSTALLER</p>
       <ol class="obs-steps">${steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
       <a class="wbs-key obs-readme" href="${REPO}#readme" target="_blank" rel="noopener" title="How it works, how to build it">README</a>
       <div class="wbs-mod-does">OBS Plugin</div>
