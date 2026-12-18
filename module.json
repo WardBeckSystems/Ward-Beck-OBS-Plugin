@@ -19,9 +19,10 @@
    },
    "guide": [
     "PUSH DOWNLOAD.",
-    "UNPACK it and RUN ./install.sh.",
-    "START OBS again.",
-    "ADD the source WBS TAP."
+    "TYPE ./install.sh in the unpacked folder.",
+    "TURN OBS off and on again.",
+    "PICK SOURCES ▸ + ▸ WBS TAP in OBS.",
+    "WATCH its meter move in the OBS mixer."
    ]
   },
   {
@@ -43,9 +44,9 @@
     "out": "audio"
    },
    "guide": [
-    "WATCH the lamp: green while OBS sends.",
-    "READ the OBS streams the Tap hears.",
-    "PICK them in any input's POOL MANAGER."
+    "WATCH OBS › TAP: the streams the Tap hears.",
+    "PICK one in any input's POOL MANAGER.",
+    "WATCH the lamp: green while OBS sends."
    ]
   }
  ]
