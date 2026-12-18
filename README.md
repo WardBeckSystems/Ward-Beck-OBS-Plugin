@@ -52,3 +52,12 @@ The interfaces that it uses: [docs/API.md](docs/API.md).
 ## Licence
 
 Apache 2.0, © 2016 Tony Kuzub, contributor and maintainer. OBS Studio is a separate program under GPL-2.0-or-later; the plugin calls it and holds none of its code.
+
+## The XTM's OBS bucket
+
+`web/` is this plugin's face in the XTM (the footer's **OBS** drop-up, between NMOS and CONTROL); `module.json` its cards.
+
+| Module | Width | What it is |
+|---|---|---|
+| M830 OBS PLUGIN | 3 | The latest release, **DOWNLOAD** for this computer, the four steps to install |
+| M830L OBS LINK | 2 | CONSOLE › OBS: what the WBS TAP source offers. OBS › TAP: the OBS streams the Tap hears now, in green; the lamp is lit while there is one |

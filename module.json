@@ -1,0 +1,52 @@
+{
+ "modules": [
+  {
+   "model": "M830",
+   "name": "OBS Plugin",
+   "does": "DOWNLOADS THE PLUGIN THAT TIES THE CONSOLE INTO OBS",
+   "view": "obs",
+   "archive": null,
+   "from": null,
+   "core": {
+    "repo": "WardBeckSystems/Ward-Beck-OBS-Plugin",
+    "path": "plugin",
+    "crate": "wbs-obs"
+   },
+   "engine": null,
+   "io": {
+    "in": "none",
+    "out": "none"
+   },
+   "guide": [
+    "PUSH DOWNLOAD.",
+    "UNPACK it and RUN ./install.sh.",
+    "START OBS again.",
+    "ADD the source WBS TAP."
+   ]
+  },
+  {
+   "model": "M830L",
+   "name": "OBS Link",
+   "foot": "LINK",
+   "does": "WHAT THE CONSOLE GIVES OBS, AND THE OBS STREAMS IN THE TAP",
+   "view": "obs",
+   "archive": null,
+   "from": null,
+   "core": {
+    "repo": "WardBeckSystems/Ward-Beck-OBS-Plugin",
+    "path": "core",
+    "crate": "wbs-obs-core"
+   },
+   "engine": null,
+   "io": {
+    "in": "audio",
+    "out": "audio"
+   },
+   "guide": [
+    "WATCH the lamp: green while OBS sends.",
+    "READ the OBS streams the Tap hears.",
+    "PICK them in any input's POOL MANAGER."
+   ]
+  }
+ ]
+}
