@@ -45,7 +45,7 @@
    },
    "guide": [
     "WATCH OBS › TAP: the streams the Tap hears.",
-    "PICK one in any input's POOL MANAGER.",
+    "PICK one as the source of any input.",
     "WATCH the lamp: green while OBS sends."
    ]
   }
