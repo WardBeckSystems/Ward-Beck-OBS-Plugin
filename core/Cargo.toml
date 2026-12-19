@@ -2,7 +2,7 @@
 # What the plugin does that needs no OBS: find a Tap stream, follow it, time it, name it. Here so that it is tested alone.
 [package]
 name = "wbs-obs-core"
-version = "26.12.16"
+version = "26.12.21"
 edition = "2021"
 license = "Apache-2.0"
 publish = false

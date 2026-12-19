@@ -2,7 +2,7 @@
 # The OBS module (a shared library that OBS loads).
 [package]
 name = "wbs-obs"
-version = "26.12.16"
+version = "26.12.21"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
