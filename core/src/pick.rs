@@ -77,6 +77,17 @@ fn number_field(flow_definition: &Value, key: &str) -> Option<usize> {
 /// Why not the list of `wbs-mxl`: it lists only the streams that have a ring, and the Tap makes a ring at its first
 /// want. Why not OBS's own: a source that plays what OBS sends is a feedback loop.
 pub fn streams(base: &Path) -> Vec<Stream> {
+    collect_streams(base, false)
+}
+
+/// Lists every audio stream under `base`, including OBS's own streams (`OBS PROGRAM`, `OBS TRACK 1` …, `OBS <name>`).
+///
+/// Why: a video-only meter source outputs no audio, so metering an OBS stream cannot create a feedback loop.
+pub fn all_streams(base: &Path) -> Vec<Stream> {
+    collect_streams(base, true)
+}
+
+fn collect_streams(base: &Path, include_obs: bool) -> Vec<Stream> {
     let mut stream_list: Vec<Stream> = Vec::new();
     let mut seen = std::collections::HashSet::new();
     let mut domains: Vec<_> = fs::read_dir(base).into_iter().flatten().flatten().map(|entry| entry.path()).filter(|path| path.is_dir()).collect();
@@ -92,7 +103,7 @@ pub fn streams(base: &Path) -> Vec<Stream> {
             let id = if field_text("flow_id").is_empty() { field_text("id") } else { field_text("flow_id") };
             let label = if field_text("label").is_empty() { id.clone() } else { field_text("label") };
             let video = field_text("format").contains("video") || field_text("media_type").starts_with("video");
-            if !crate::names::safe_id(&id) || video || label.starts_with("OBS ") || stream_list.iter().any(|existing| existing.id == id) {
+            if !crate::names::safe_id(&id) || video || (!include_obs && label.starts_with("OBS ")) || stream_list.iter().any(|existing| existing.id == id) {
                 continue;
             }
             stream_list.push(Stream { id, label, channels: number_field(&flow_definition, "channel_count").unwrap_or(2).max(1), group: String::new() });

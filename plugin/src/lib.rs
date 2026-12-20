@@ -7,6 +7,7 @@
 //! Both go through MXL (Media eXchange Layer) shared memory: no sound card, no network, no change to a sample.
 
 mod ffi;
+mod meters_source;
 mod send;
 mod source;
 
@@ -61,6 +62,7 @@ pub extern "C" fn obs_module_author() -> *const c_char {
 pub extern "C" fn obs_module_load() -> bool {
     guard(false, || {
         source::register();
+        meters_source::register();
         send::start();
         log(ffi::LOG_INFO, concat!("version ", env!("CARGO_PKG_VERSION")));
         true

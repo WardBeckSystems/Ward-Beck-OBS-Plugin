@@ -48,6 +48,54 @@
     "PICK one as the source of any input.",
     "WATCH the lamp: green while OBS sends."
    ]
+  },
+  {
+   "model": "M830C",
+   "name": "Console OBS Meters",
+   "foot": "CONSOLE VU",
+   "does": "SMALL VU METERS FOR EVERY CONSOLE CHANNEL SENT TO OBS",
+   "view": "obs",
+   "archive": null,
+   "from": null,
+   "core": {
+    "repo": "WardBeckSystems/Ward-Beck-OBS-Plugin",
+    "path": "web/meters.ts",
+    "crate": null
+   },
+   "engine": null,
+   "io": {
+    "in": "audio",
+    "out": "none"
+   },
+   "guide": [
+    "WATCH CONSOLE › OBS: MASTER, SUB and AUX.",
+    "TURN a fader up on the console.",
+    "WATCH each small VU needle move."
+   ]
+  },
+  {
+   "model": "M830M",
+   "name": "OBS Channel Meters",
+   "foot": "OBS VU",
+   "does": "SMALL VU METERS FOR EVERY CHANNEL OF EVERY OBS STREAM IN THE TAP",
+   "view": "obs",
+   "archive": null,
+   "from": null,
+   "core": {
+    "repo": "WardBeckSystems/Ward-Beck-OBS-Plugin",
+    "path": "web/meters.ts",
+    "crate": null
+   },
+   "engine": null,
+   "io": {
+    "in": "audio",
+    "out": "none"
+   },
+   "guide": [
+    "TURN OBS on with WBS TAP installed.",
+    "WATCH OBS › TAP list every channel.",
+    "WATCH each small VU needle move."
+   ]
   }
  ]
 }

@@ -3,9 +3,11 @@
  * The OBS (Open Broadcaster Software) bucket (the footer's OBS drop-up, between NMOS (Networked Media Open Specifications) and `CONTROL`; user, 2026-12-17: "OBS needs its own drop up",
  * "a module that presents the OBS downloader to tie the console into OBS", "right of nmos", "to the left of control").
  *
- *   M830   OBS PLUGIN (3)  the plugin's release (its version from GitHub), DOWNLOAD for this computer, the four steps
- *   M830L  OBS LINK (2)    CONSOLE → OBS: what the `WBS TAP` source offers; OBS → TAP: the OBS streams the Tap hears now,
- *                          green (the lamp is lit while any is there)
+ *   M830   OBS PLUGIN (3)        the plugin's release (its version from GitHub), DOWNLOAD for this computer, the steps
+ *   M830L  OBS LINK (2)          CONSOLE → OBS: what the `WBS TAP` source offers; OBS → TAP: the OBS streams the Tap
+ *                                hears now, green (the lamp is lit while any is there)
+ *   M830C  CONSOLE OBS METERS    small square VU meters for every console bus channel sent to OBS (MASTER, SUB 1-8, AUX 1-8)
+ *   M830M  OBS CHANNEL METERS    small square VU meters for every channel of every OBS stream in the Tap
  *
  * The plugin itself is this repository (plugin/, core/): see README.md. Used by: the XTM (Ward-Beck XTM console)'s src/app.ts (ObsView).
  */
@@ -13,13 +15,19 @@
 import { patchRack } from '../../src/modules/rack-patch';
 import { racks } from '../../src/audio/engine/racks';
 import { dotName } from '../../src/views/xtm/lib/dot-name';
+import {
+  ObsChannelMeterPoller,
+  installObsVuDefs,
+  obsFlows,
+  renderObsMeterModules,
+} from './meters';
 
 const REPOSITORY_URL = 'https://github.com/WardBeckSystems/Ward-Beck-OBS-Plugin';
 const API = 'https://api.github.com/repos/WardBeckSystems/Ward-Beck-OBS-Plugin/releases/latest';
 /** The release file for each system there is one for (Linux only, 2026-12-17). */
 const FILES: Record<string, string> = { LINUX: 'wbs-tap-obs-linux-x86_64.tar.gz' };
-/** What the `WBS TAP` source offers in OBS (README: `MASTER`, `SUB 1-8`, `AUX 1-4`). */
-const OFFERS = ['MASTER', 'SUB 1-8', 'AUX 1-4', 'ALL STREAMS'];
+/** What the `WBS TAP` source offers in OBS (README: `MASTER`, `SUB 1-8`, `AUX 1-8`, `XTM-4 VU`). */
+const OFFERS = ['MASTER', 'SUB 1-8', 'AUX 1-8', 'XTM-4 VU'];
 const LINK_ROWS = 6;
 
 const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
@@ -51,11 +59,14 @@ function askVersion(then: () => void): void {
 }
 
 export class ObsView {
+  private poller: ObsChannelMeterPoller | null = null;
+
   constructor(private element: HTMLElement) {}
 
-  /** Draws the bucket and follows the Tap's streams. Why: the XTM calls it once. */
+  /** Draws the bucket and follows the Tap's streams + per-channel VU meters. Why: the XTM calls it once. */
   build(): this {
     this.element.dataset.rackAlign = 'centre';
+    this.poller = new ObsChannelMeterPoller(this.element);
     racks.onChange(() => this.render());
     racks.watch(this.element);
     this.render();
@@ -63,17 +74,13 @@ export class ObsView {
     return this;
   }
 
-  /** The OBS streams the Tap hears now (named OBS PROGRAM, OBS TRACK 1 … , OBS <source>). */
-  private streams(): string[] {
-    return [...new Set(racks.flows.map((flow) => flow.label).filter((label) => /^OBS\b/i.test(label)))].sort();
-  }
-
   private render(): void {
+    installObsVuDefs();
     const os = osName(), file = FILES[os];
     const href = file ? `${REPOSITORY_URL}/releases/latest/download/${file}` : `${REPOSITORY_URL}/releases/latest`;
     const key = file ? `DOWNLOAD FOR ${os}` : os ? `${os}: NOT YET` : 'RELEASES';
     const tip = file ? `Download ${file}, the plugin for ${os}` : `There is no plugin for ${os || 'this device'} yet: the releases`;
-    const steps = ['UNPACK IT', 'RUN ./install.sh', 'START OBS AGAIN', 'SOURCES ▸ + ▸ WBS TAP'];
+    const steps = ['UNPACK IT', 'RUN ./install.sh', 'START OBS AGAIN', 'SOURCES ▸ + ▸ WBS TAP', 'SOURCES ▸ + ▸ WBS XTM-4 METER BRIDGE'];
     const plugin = `<section class="wbs-mod obs-mod obs-plugin" data-rack-units="3" style="--rack-units:3" data-card="OBS Plugin" aria-label="M830 OBS plugin download">
       <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M830</span></div>
       <div class="wbs-mod-grp" data-title="WBS TAP FOR OBS">${dotName(version || 'RELEASES', 12, 'obs-ver', version ? 'green' : 'red')}</div>
@@ -83,7 +90,7 @@ export class ObsView {
       <a class="wbs-key obs-readme" href="${REPOSITORY_URL}#readme" target="_blank" rel="noopener" title="How it works, how to build it">README</a>
       <div class="wbs-mod-does">OBS Plugin</div>
     </section>`;
-    const seen = this.streams();
+    const seen = obsFlows().map((flow) => flow.label);
     const rows = Array.from({ length: LINK_ROWS }, (_, rowIndex) => {
       const stream = seen[rowIndex];
       if (rowIndex === LINK_ROWS - 1 && seen.length > LINK_ROWS) return dotName(`+${seen.length - rowIndex} MORE`, 12, '', 'green');
@@ -95,6 +102,10 @@ export class ObsView {
       <div class="wbs-mod-grp" data-title="OBS › TAP"><i class="obs-lamp${seen.length ? ' lit' : ''}" title="${seen.length ? `${seen.length} OBS streams in the Tap` : 'No OBS streams: start OBS with the plugin'}"></i>${rows}</div>
       <div class="wbs-mod-does">OBS Link</div>
     </section>`;
-    patchRack(this.element, `<div class="wbs-bay obs-bay">${plugin}${link}</div>`);
+    const { html: meterModules, flowIds } = renderObsMeterModules();
+    this.poller?.setFlows(flowIds);
+    patchRack(this.element, `<div class="wbs-bay obs-bay">${plugin}${link}${meterModules}</div>`);
   }
 }
+
+export { ObsChannelMeterPoller, installObsVuDefs, renderObsMeterModules } from './meters';

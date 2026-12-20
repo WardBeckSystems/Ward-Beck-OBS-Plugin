@@ -9,6 +9,8 @@
 
 pub mod clock;
 pub mod follow;
+pub mod meters;
 pub mod names;
 pub mod pick;
+pub mod render;
 pub mod tap;
