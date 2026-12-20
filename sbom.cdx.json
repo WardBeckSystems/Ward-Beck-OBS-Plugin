@@ -1,0 +1,705 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:5d952ad1-9c75-5450-94a3-07f6a416d6fb",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-20T07:38:25Z",
+    "tools": [
+      {
+        "vendor": "Ward-Beck Systems",
+        "name": "generate_sbom.py",
+        "version": "1.0.0"
+      }
+    ],
+    "component": {
+      "bom-ref": "root:Ward-Beck-OBS-Plugin@26.12.21",
+      "type": "application",
+      "name": "Ward-Beck-OBS-Plugin",
+      "version": "26.12.21",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/WardBeckSystems/Ward-Beck-OBS-Plugin"
+        }
+      ],
+      "purl": "pkg:github/WardBeckSystems/Ward-Beck-OBS-Plugin@71ab81e42e913260696a55be8db1f21abbc5313c",
+      "properties": [
+        {
+          "name": "git:commit",
+          "value": "71ab81e42e913260696a55be8db1f21abbc5313c"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "pkg:cargo/itoa@1.0.19",
+      "type": "library",
+      "name": "itoa",
+      "version": "1.0.19",
+      "purl": "pkg:cargo/itoa@1.0.19",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "Fast integer primitive to string conversion",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/itoa"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/libc@0.2.191",
+      "type": "library",
+      "name": "libc",
+      "version": "0.2.191",
+      "purl": "pkg:cargo/libc@0.2.191",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "Raw FFI bindings to platform libraries like libc.",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/rust-lang/libc"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/memchr@2.8.4",
+      "type": "library",
+      "name": "memchr",
+      "version": "2.8.4",
+      "purl": "pkg:cargo/memchr@2.8.4",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "Provides extremely fast (uses SIMD on x86_64, aarch64 and wasm32) routines for\n1, 2 or 3 byte search and single substring search.",
+      "licenses": [
+        {
+          "expression": "Unlicense OR MIT"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/BurntSushi/memchr"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/memmap2@0.9.12",
+      "type": "library",
+      "name": "memmap2",
+      "version": "0.9.12",
+      "purl": "pkg:cargo/memmap2@0.9.12",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "Cross-platform Rust API for memory-mapped file IO",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6b0ca1155a9ecc25aa12e8313a119f32edf0255fea2f44839c4ac0a12b2ac157"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/RazrFalcon/memmap2-rs"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/proc-macro2@1.0.107",
+      "type": "library",
+      "name": "proc-macro2",
+      "version": "1.0.107",
+      "purl": "pkg:cargo/proc-macro2@1.0.107",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "A substitute implementation of the compiler's `proc_macro` API to decouple token-based libraries from the procedural macro use case.",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/proc-macro2"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/quote@1.0.47",
+      "type": "library",
+      "name": "quote",
+      "version": "1.0.47",
+      "purl": "pkg:cargo/quote@1.0.47",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "Quasi-quoting macro quote!(...)",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/quote"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/serde@1.0.230",
+      "type": "library",
+      "name": "serde",
+      "version": "1.0.230",
+      "purl": "pkg:cargo/serde@1.0.230",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "A generic serialization/deserialization framework",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/serde-rs/serde"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/serde_core@1.0.230",
+      "type": "library",
+      "name": "serde_core",
+      "version": "1.0.230",
+      "purl": "pkg:cargo/serde_core@1.0.230",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "Serde traits only, with no support for derive -- use the `serde` crate instead",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/serde-rs/serde"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/serde_derive@1.0.230",
+      "type": "library",
+      "name": "serde_derive",
+      "version": "1.0.230",
+      "purl": "pkg:cargo/serde_derive@1.0.230",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "Macros 1.1 implementation of #[derive(Serialize, Deserialize)]",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/serde-rs/serde"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/serde_json@1.0.157",
+      "type": "library",
+      "name": "serde_json",
+      "version": "1.0.157",
+      "purl": "pkg:cargo/serde_json@1.0.157",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "A JSON serialization file format",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/serde-rs/json"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/syn@3.0.10",
+      "type": "library",
+      "name": "syn",
+      "version": "3.0.10",
+      "purl": "pkg:cargo/syn@3.0.10",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "Parser for Rust source code",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/syn"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/unicode-ident@1.0.27",
+      "type": "library",
+      "name": "unicode-ident",
+      "version": "1.0.27",
+      "purl": "pkg:cargo/unicode-ident@1.0.27",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "Determine whether characters have the XID_Start or XID_Continue properties according to Unicode Standard Annex #31",
+      "licenses": [
+        {
+          "expression": "(MIT OR Apache-2.0) AND Unicode-3.0"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/unicode-ident"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/wbs-mxl@26.12.12",
+      "type": "library",
+      "name": "wbs-mxl",
+      "version": "26.12.12",
+      "purl": "pkg:cargo/wbs-mxl@26.12.12",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "MXL (EBU DMF) flows for Ward-Beck plugins: write a plugin's audio into an MXL flow, read any flow back; byte-compatible with libmxl and the Ward-Beck Audio Tap",
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/wbs-obs@26.12.21",
+      "type": "library",
+      "name": "wbs-obs",
+      "version": "26.12.21",
+      "purl": "pkg:cargo/wbs-obs@26.12.21",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "workspace"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/wbs-obs-core@26.12.21",
+      "type": "library",
+      "name": "wbs-obs-core",
+      "version": "26.12.21",
+      "purl": "pkg:cargo/wbs-obs-core@26.12.21",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "workspace"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ]
+    },
+    {
+      "bom-ref": "pkg:cargo/zmij@1.0.23",
+      "type": "library",
+      "name": "zmij",
+      "version": "1.0.23",
+      "purl": "pkg:cargo/zmij@1.0.23",
+      "scope": "required",
+      "properties": [
+        {
+          "name": "wbs:ecosystem",
+          "value": "cargo"
+        },
+        {
+          "name": "cargo:origin",
+          "value": "registry"
+        }
+      ],
+      "description": "A double-to-string conversion algorithm based on Schubfach and xjb",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/dtolnay/zmij"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:cargo/itoa@1.0.19",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/libc@0.2.191",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/memchr@2.8.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/memmap2@0.9.12",
+      "dependsOn": [
+        "pkg:cargo/libc@0.2.191"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/proc-macro2@1.0.107",
+      "dependsOn": [
+        "pkg:cargo/unicode-ident@1.0.27"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/quote@1.0.47",
+      "dependsOn": [
+        "pkg:cargo/proc-macro2@1.0.107"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/serde@1.0.230",
+      "dependsOn": [
+        "pkg:cargo/serde_core@1.0.230"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/serde_core@1.0.230",
+      "dependsOn": [
+        "pkg:cargo/serde_derive@1.0.230"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/serde_derive@1.0.230",
+      "dependsOn": [
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/syn@3.0.10"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/serde_json@1.0.157",
+      "dependsOn": [
+        "pkg:cargo/itoa@1.0.19",
+        "pkg:cargo/memchr@2.8.4",
+        "pkg:cargo/serde@1.0.230",
+        "pkg:cargo/serde_core@1.0.230",
+        "pkg:cargo/zmij@1.0.23"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/syn@3.0.10",
+      "dependsOn": [
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/unicode-ident@1.0.27"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/unicode-ident@1.0.27",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:cargo/wbs-mxl@26.12.12",
+      "dependsOn": [
+        "pkg:cargo/memmap2@0.9.12",
+        "pkg:cargo/serde_json@1.0.157"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wbs-obs-core@26.12.21",
+      "dependsOn": [
+        "pkg:cargo/memmap2@0.9.12",
+        "pkg:cargo/serde_json@1.0.157",
+        "pkg:cargo/wbs-mxl@26.12.12"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/wbs-obs@26.12.21",
+      "dependsOn": [
+        "pkg:cargo/serde_json@1.0.157",
+        "pkg:cargo/wbs-mxl@26.12.12",
+        "pkg:cargo/wbs-obs-core@26.12.21"
+      ]
+    },
+    {
+      "ref": "pkg:cargo/zmij@1.0.23",
+      "dependsOn": []
+    },
+    {
+      "ref": "root:Ward-Beck-OBS-Plugin@26.12.21",
+      "dependsOn": [
+        "pkg:cargo/itoa@1.0.19",
+        "pkg:cargo/libc@0.2.191",
+        "pkg:cargo/memchr@2.8.4",
+        "pkg:cargo/memmap2@0.9.12",
+        "pkg:cargo/proc-macro2@1.0.107",
+        "pkg:cargo/quote@1.0.47",
+        "pkg:cargo/serde@1.0.230",
+        "pkg:cargo/serde_core@1.0.230",
+        "pkg:cargo/serde_derive@1.0.230",
+        "pkg:cargo/serde_json@1.0.157",
+        "pkg:cargo/syn@3.0.10",
+        "pkg:cargo/unicode-ident@1.0.27",
+        "pkg:cargo/wbs-mxl@26.12.12",
+        "pkg:cargo/wbs-obs-core@26.12.21",
+        "pkg:cargo/wbs-obs@26.12.21",
+        "pkg:cargo/zmij@1.0.23"
+      ]
+    }
+  ]
+}
