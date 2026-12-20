@@ -1,8 +1,8 @@
-/* The sizes and offsets of plugin/src/ffi.rs, checked against the headers of OBS: gcc -fsyntax-only -I/usr/include/obs test/abi.c */
+/* The sizes and offsets of plugin/src/ffi.rs, checked against the headers of OBS (Open Broadcaster Software): gcc -fsyntax-only -I/usr/include/obs test/abi.c */
 #include <stddef.h>
 #include <obs.h>
 #include <obs-module.h>
-#define AT(t, f, n) _Static_assert(offsetof(struct t, f) == n, #t "." #f)
+#define AT(structure, field, offset) _Static_assert(offsetof(struct structure, field) == offset, #structure "." #field)
 AT(obs_source_info, id, 0); AT(obs_source_info, type, 8); AT(obs_source_info, output_flags, 12);
 AT(obs_source_info, get_name, 16); AT(obs_source_info, create, 24); AT(obs_source_info, destroy, 32);
 AT(obs_source_info, get_defaults, 56); AT(obs_source_info, get_properties, 64); AT(obs_source_info, update, 72);

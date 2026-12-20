@@ -1,5 +1,5 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! Shows what the source "WBS TAP" offers on this machine, or follows one stream for 5 s. It only reads.
+//! Shows what the source `WBS TAP` offers on this machine, or follows one stream for 5 seconds. It only reads.
 //!
 //! Usage: look            the groups and their lines
 //!        look <pick>     for example: look "wbs-faders-aux|2|1"
@@ -9,32 +9,32 @@ use wbs_obs_core::{clock::BlockClock, follow, pick, tap};
 
 fn main() {
     let base = wbs_mxl::shm_base();
-    if let Some(p) = std::env::args().nth(1).and_then(|s| pick::Pick::parse(&s)) {
-        println!("want: {}", tap::want(tap::TAP, &p.flow));
+    if let Some(chosen) = std::env::args().nth(1).and_then(|argument| pick::Pick::parse(&argument)) {
+        println!("want: {}", tap::want(tap::TAP, &chosen.flow));
         std::thread::sleep(Duration::from_millis(500));
-        let mut f = follow::find_dir(&base, &p.flow).and_then(|d| follow::Follow::open(&d).ok()).expect("no ring");
-        let mut out = vec![vec![0.0; follow::MAX_BLOCK]; p.width(f.info.channels)];
-        let (t0, mut clock, mut n, mut blocks, mut most) = (Instant::now(), BlockClock::new(f.info.rate), 0, 0, 0);
+        let mut follower = follow::find_directory(&base, &chosen.flow).and_then(|folder| follow::Follow::open(&folder).ok()).expect("no ring");
+        let mut out = vec![vec![0.0; follow::MAXIMUM_BLOCK]; chosen.width(follower.flow.channels)];
+        let (started, mut clock, mut frame_total, mut blocks, mut most) = (Instant::now(), BlockClock::new(follower.flow.rate), 0, 0, 0);
         let (mut last, mut step, mut peak) = (None::<(u64, usize)>, 0i64, 0.0f32);
-        while t0.elapsed() < Duration::from_secs(5) {
+        while started.elapsed() < Duration::from_secs(5) {
             std::thread::sleep(Duration::from_millis(5));
-            let k = f.read(p.first, &mut out);
-            if k > 0 {
-                let ts = clock.stamp(1_000_000_000 + t0.elapsed().as_nanos() as u64, k);
-                if let Some((l, m)) = last {
-                    step = step.max((ts as i64 - l as i64 - m as i64 * 1_000_000_000 / f.info.rate as i64).abs());
+            let frame_count = follower.read(chosen.first, &mut out);
+            if frame_count > 0 {
+                let stamp = clock.stamp(1_000_000_000 + started.elapsed().as_nanos() as u64, frame_count);
+                if let Some((last_stamp, last_frames)) = last {
+                    step = step.max((stamp as i64 - last_stamp as i64 - last_frames as i64 * 1_000_000_000 / follower.flow.rate as i64).abs());
                 }
-                last = Some((ts, k));
-                (n, blocks, most) = (n + k, blocks + 1, most.max(k));
-                peak = out.iter().flat_map(|c| &c[..k]).fold(peak, |a, b| a.max(b.abs()));
+                last = Some((stamp, frame_count));
+                (frame_total, blocks, most) = (frame_total + frame_count, blocks + 1, most.max(frame_count));
+                peak = out.iter().flat_map(|channel| &channel[..frame_count]).fold(peak, |running, sample| running.max(sample.abs()));
             }
         }
-        println!("{} | {} ch | {:.0} frames/s in {blocks} blocks, the largest {most} | time steps within {:.2} ms | peak {peak:.4}", f.info.label, out.len(), n as f64 / t0.elapsed().as_secs_f64(), step as f64 / 1e6);
+        println!("{} | {} ch | {:.0} frames/s in {blocks} blocks, the largest {most} | time steps within {:.2} ms | peak {peak:.4}", follower.flow.label, out.len(), frame_total as f64 / started.elapsed().as_secs_f64(), step as f64 / 1e6);
         return;
     }
-    let v = pick::streams(&base);
-    for g in pick::groups(&v) {
-        let l = pick::lines(&v, &g);
-        println!("{g} ({}): {}", l.len(), l.iter().take(22).map(|x| x.0.as_str()).collect::<Vec<_>>().join(", "));
+    let stream_list = pick::streams(&base);
+    for group in pick::groups(&stream_list) {
+        let group_lines = pick::lines(&stream_list, &group);
+        println!("{group} ({}): {}", group_lines.len(), group_lines.iter().take(22).map(|line| line.0.as_str()).collect::<Vec<_>>().join(", "));
     }
 }

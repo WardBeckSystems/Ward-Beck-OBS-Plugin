@@ -1,5 +1,5 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! The part of the OBS plugin that needs no OBS.
+//! The part of the OBS (Open Broadcaster Software) plugin that needs no OBS.
 //!
 //! - pick.rs: what the source can play (the console's buses, then every Tap stream, in groups) and the setting text.
 //! - follow.rs: follows the ring of a stream sample by sample.

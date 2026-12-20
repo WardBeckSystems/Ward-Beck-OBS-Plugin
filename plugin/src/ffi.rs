@@ -1,5 +1,5 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! The part of the libobs C API that this plugin uses, written by hand from the headers of OBS 32.2 (docs/API.md).
+//! The part of the libobs C API (Application Programming Interface) that this plugin uses, written by hand from the headers of OBS (Open Broadcaster Software) 32.2 (docs/API.md).
 //!
 //! Why by hand: the plugin then builds with Rust alone, without the OBS headers. test/abi.c compares each size and
 //! offset with the headers.
@@ -7,11 +7,11 @@
 
 use std::ffi::{c_char, c_int, c_void};
 
-macro_rules! opaque { ($($n:ident)*) => { $(#[repr(C)] pub struct $n { _p: [u8; 0] })* } }
+macro_rules! opaque { ($($name:ident)*) => { $(#[repr(C)] pub struct $name { _private: [u8; 0] })* } }
 opaque!(obs_source_t obs_data_t obs_properties_t obs_property_t signal_handler_t calldata_t);
 
 pub const MAX_AV_PLANES: usize = 8;
-pub const MAX_MIXES: usize = 6;
+pub const MAXIMUM_MIXES: usize = 6;
 pub const OBS_SOURCE_TYPE_INPUT: c_int = 0;
 pub const OBS_SOURCE_AUDIO: u32 = 1 << 1;
 pub const AUDIO_FORMAT_FLOAT_PLANAR: c_int = 8;
@@ -21,7 +21,7 @@ pub const OBS_COMBO_FORMAT_STRING: c_int = 3;
 pub const LOG_WARNING: c_int = 200;
 pub const LOG_INFO: c_int = 300;
 /// The API that the plugin needs, 30.0. Why: OBS refuses a module made for a newer API than its own.
-pub const API_VER: u32 = 30 << 24;
+pub const API_VERSION: u32 = 30 << 24;
 
 #[repr(C)]
 pub struct obs_source_audio {
@@ -68,40 +68,40 @@ pub struct obs_source_info {
     pub icon_type: c_int,
 }
 
-pub type CaptureCb = unsafe extern "C" fn(*mut c_void, *mut obs_source_t, *const audio_data, bool);
-pub type RawCb = unsafe extern "C" fn(*mut c_void, usize, *mut audio_data);
-pub type SignalCb = unsafe extern "C" fn(*mut c_void, *mut calldata_t);
-pub type ModifiedCb = unsafe extern "C" fn(*mut obs_properties_t, *mut obs_property_t, *mut obs_data_t) -> bool;
+pub type CaptureCallback = unsafe extern "C" fn(*mut c_void, *mut obs_source_t, *const audio_data, bool);
+pub type RawCallback = unsafe extern "C" fn(*mut c_void, usize, *mut audio_data);
+pub type SignalCallback = unsafe extern "C" fn(*mut c_void, *mut calldata_t);
+pub type ModifiedCallback = unsafe extern "C" fn(*mut obs_properties_t, *mut obs_property_t, *mut obs_data_t) -> bool;
 
 extern "C" {
     pub fn blog(level: c_int, format: *const c_char, ...);
     pub fn os_gettime_ns() -> u64;
-    pub fn obs_register_source_s(info: *const obs_source_info, size: usize);
-    pub fn obs_get_audio_info(oai: *mut obs_audio_info) -> bool;
+    pub fn obs_register_source_s(source_type: *const obs_source_info, size: usize);
+    pub fn obs_get_audio_info(audio_format: *mut obs_audio_info) -> bool;
     pub fn obs_source_output_audio(source: *mut obs_source_t, audio: *const obs_source_audio);
-    pub fn obs_enum_sources(cb: unsafe extern "C" fn(*mut c_void, *mut obs_source_t) -> bool, param: *mut c_void);
+    pub fn obs_enum_sources(callback: unsafe extern "C" fn(*mut c_void, *mut obs_source_t) -> bool, callback_data: *mut c_void);
     pub fn obs_source_get_name(source: *const obs_source_t) -> *const c_char;
     pub fn obs_source_get_uuid(source: *const obs_source_t) -> *const c_char;
     pub fn obs_source_get_unversioned_id(source: *const obs_source_t) -> *const c_char;
     pub fn obs_source_get_type(source: *const obs_source_t) -> c_int;
     pub fn obs_source_get_output_flags(source: *const obs_source_t) -> u32;
-    pub fn obs_source_add_audio_capture_callback(source: *mut obs_source_t, cb: CaptureCb, param: *mut c_void);
-    pub fn obs_source_remove_audio_capture_callback(source: *mut obs_source_t, cb: CaptureCb, param: *mut c_void);
-    pub fn obs_add_raw_audio_callback(mix: usize, conversion: *const c_void, cb: RawCb, param: *mut c_void);
-    pub fn obs_remove_raw_audio_callback(mix: usize, cb: RawCb, param: *mut c_void);
+    pub fn obs_source_add_audio_capture_callback(source: *mut obs_source_t, callback: CaptureCallback, callback_data: *mut c_void);
+    pub fn obs_source_remove_audio_capture_callback(source: *mut obs_source_t, callback: CaptureCallback, callback_data: *mut c_void);
+    pub fn obs_add_raw_audio_callback(mix: usize, conversion: *const c_void, callback: RawCallback, callback_data: *mut c_void);
+    pub fn obs_remove_raw_audio_callback(mix: usize, callback: RawCallback, callback_data: *mut c_void);
     pub fn obs_get_signal_handler() -> *mut signal_handler_t;
-    pub fn signal_handler_connect(h: *mut signal_handler_t, signal: *const c_char, cb: SignalCb, data: *mut c_void);
-    pub fn signal_handler_disconnect(h: *mut signal_handler_t, signal: *const c_char, cb: SignalCb, data: *mut c_void);
+    pub fn signal_handler_connect(handler: *mut signal_handler_t, signal: *const c_char, callback: SignalCallback, data: *mut c_void);
+    pub fn signal_handler_disconnect(handler: *mut signal_handler_t, signal: *const c_char, callback: SignalCallback, data: *mut c_void);
     pub fn calldata_get_data(data: *const calldata_t, name: *const c_char, out: *mut c_void, size: usize) -> bool;
     pub fn calldata_get_string(data: *const calldata_t, name: *const c_char, out: *mut *const c_char) -> bool;
     pub fn obs_data_get_string(data: *mut obs_data_t, name: *const c_char) -> *const c_char;
-    pub fn obs_data_set_default_string(data: *mut obs_data_t, name: *const c_char, val: *const c_char);
+    pub fn obs_data_set_default_string(data: *mut obs_data_t, name: *const c_char, value: *const c_char);
     pub fn obs_properties_create() -> *mut obs_properties_t;
-    pub fn obs_properties_get(p: *mut obs_properties_t, name: *const c_char) -> *mut obs_property_t;
-    pub fn obs_properties_add_list(p: *mut obs_properties_t, name: *const c_char, text: *const c_char, kind: c_int, format: c_int) -> *mut obs_property_t;
-    pub fn obs_property_list_clear(p: *mut obs_property_t);
-    pub fn obs_property_list_add_string(p: *mut obs_property_t, name: *const c_char, val: *const c_char) -> usize;
-    pub fn obs_property_set_modified_callback(p: *mut obs_property_t, cb: ModifiedCb);
+    pub fn obs_properties_get(properties: *mut obs_properties_t, name: *const c_char) -> *mut obs_property_t;
+    pub fn obs_properties_add_list(properties: *mut obs_properties_t, name: *const c_char, text: *const c_char, kind: c_int, format: c_int) -> *mut obs_property_t;
+    pub fn obs_property_list_clear(property: *mut obs_property_t);
+    pub fn obs_property_list_add_string(property: *mut obs_property_t, name: *const c_char, value: *const c_char) -> usize;
+    pub fn obs_property_set_modified_callback(property: *mut obs_property_t, callback: ModifiedCallback);
 }
 
 // The same numbers as test/abi.c, which checks them against the headers of OBS.
