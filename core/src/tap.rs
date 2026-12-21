@@ -32,6 +32,27 @@ pub fn want(tap: &str, flow: &str) -> bool {
     run().unwrap_or(false)
 }
 
+/// Reads the body of `GET path` from the Tap (None when no Tap answers or it does not say 200). Why: the score source asks
+/// for the games (/api/sports/outputs); the body is small JSON (JavaScript Object Notation).
+pub fn get_text(tap: &str, path: &str) -> Option<String> {
+    if !path.starts_with("/api/") || path.contains(' ') || path.contains("..") {
+        return None;
+    }
+    let run = || -> std::io::Result<Option<String>> {
+        let address = tap.to_socket_addrs()?.next().ok_or(std::io::ErrorKind::AddrNotAvailable)?;
+        let mut stream = TcpStream::connect_timeout(&address, Duration::from_millis(300))?;
+        stream.set_read_timeout(Some(Duration::from_millis(1500)))?;
+        stream.set_write_timeout(Some(Duration::from_millis(500)))?;
+        stream.write_all(format!("GET {path} HTTP/1.1\r\nHost: {tap}\r\nConnection: close\r\n\r\n").as_bytes())?;
+        let mut reply = Vec::new();
+        stream.take(1 << 20).read_to_end(&mut reply)?;
+        let text = String::from_utf8_lossy(&reply).into_owned();
+        let Some((head, body)) = text.split_once("\r\n\r\n") else { return Ok(None) };
+        Ok(head.starts_with("HTTP/1.1 200").then(|| body.to_string()))
+    };
+    run().ok().flatten()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -50,5 +71,21 @@ mod tests {
         assert!(server.join().unwrap().starts_with("GET /api/mxl/flow/wbs-faders-aux/levels HTTP/1.1\r\n"));
         assert!(!want(&address, "../x"));
         assert!(!want("127.0.0.1:1", "wbs-faders-aux"), "no Tap: false, no wait");
+    }
+
+    #[test]
+    fn reads_the_body_and_refuses_other_paths() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap().to_string();
+        let server = std::thread::spawn(move || {
+            let (mut connection, _) = listener.accept().unwrap();
+            let mut request_bytes = [0u8; 256];
+            let _ = connection.read(&mut request_bytes).unwrap();
+            connection.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{\"games\":[]}").unwrap();
+        });
+        assert_eq!(get_text(&address, "/api/sports/outputs").as_deref(), Some("{\"games\":[]}"));
+        server.join().unwrap();
+        assert_eq!(get_text(&address, "/etc/passwd"), None);
+        assert_eq!(get_text(&address, "/api/../x"), None);
     }
 }

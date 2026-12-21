@@ -2,12 +2,15 @@
 //! The OBS (Open Broadcaster Software) plugin of the Ward-Beck Audio Tap.
 //!
 //! - source.rs: the source `WBS TAP` plays a bus of the console (`MASTER`, `SUB 1-8`, `AUX 1-4`) or any Tap stream in OBS.
+//! - meters_source.rs: the source `WBS XTM-4 Meter Bridge`, the meter bridge drawn from a stream.
+//! - score_source.rs: the source `WBS Score`, the board of a game of the SPORTS racks (always listed).
 //! - send.rs: each audio source of OBS, and its six tracks, as streams of the Tap.
 //!
 //! Both go through MXL (Media eXchange Layer) shared memory: no sound card, no network, no change to a sample.
 
 mod ffi;
 mod meters_source;
+mod score_source;
 mod send;
 mod source;
 
@@ -63,6 +66,7 @@ pub extern "C" fn obs_module_load() -> bool {
     guard(false, || {
         source::register();
         meters_source::register();
+        score_source::register();
         send::start();
         log(ffi::LOG_INFO, concat!("version ", env!("CARGO_PKG_VERSION")));
         true
