@@ -6,13 +6,17 @@
  *   M830   OBS PLUGIN (3)        the plugin's release (its version from GitHub), DOWNLOAD for this computer, the steps
  *   M830L  OBS LINK (2)          CONSOLE → OBS: what the `WBS TAP` source offers; OBS → TAP: the OBS streams the Tap
  *                                hears now, green (the lamp is lit while any is there)
- *   M830C  CONSOLE OBS METERS    small square VU meters for every console bus channel sent to OBS (MASTER, SUB 1-8, AUX 1-8)
+ *   M830C  CONSOLE OBS METERS    small square VU (Volume Unit) meters for every console bus channel sent to OBS (MASTER,
+ *                                SUB 1-8, the auxiliary buses 1-8)
  *   M830M  OBS CHANNEL METERS    small square VU meters for every channel of every OBS stream in the Tap
+ *   M830S  OBS GRAPHIC           one graphic of the TIMING rack, picked on its face: COUNTER, CLOCK or SCOREBOARD
+ *                                (Timer.WBSps.ca/web/obs-bridge.ts; user, 2026-12-20)
  *
  * The plugin itself is this repository (plugin/, core/): see README.md. Used by: the XTM (Ward-Beck XTM console)'s src/app.ts (ObsView).
  */
 
 import { patchRack } from '../../src/modules/rack-patch';
+import { ObsGraphicBridge } from '../../Timer.WBSps.ca/web/obs-bridge';
 import { racks } from '../../src/audio/engine/racks';
 import { dotName } from '../../src/views/xtm/lib/dot-name';
 import {
@@ -60,12 +64,18 @@ function askVersion(then: () => void): void {
 
 export class ObsView {
   private poller: ObsChannelMeterPoller | null = null;
+  /** Where render() draws the bucket's own modules. Why: the M830S OBS GRAPHIC keeps a bay of its own that render() leaves alone. */
+  private host!: HTMLElement;
 
   constructor(private element: HTMLElement) {}
 
   /** Draws the bucket and follows the Tap's streams + per-channel VU meters. Why: the XTM calls it once. */
   build(): this {
     this.element.dataset.rackAlign = 'centre';
+    // the OBS GRAPHIC first: the graphic for OBS shows on the bucket's first tab
+    this.element.innerHTML = '<div class="wbs-bay obs-graphic-bay"></div><div class="obs-host"></div>';
+    this.host = this.element.querySelector<HTMLElement>('.obs-host')!;
+    new ObsGraphicBridge(this.element.querySelector<HTMLElement>('.obs-graphic-bay')!).build();
     this.poller = new ObsChannelMeterPoller(this.element);
     racks.onChange(() => this.render());
     racks.watch(this.element);
@@ -104,7 +114,7 @@ export class ObsView {
     </section>`;
     const { html: meterModules, flowIds } = renderObsMeterModules();
     this.poller?.setFlows(flowIds);
-    patchRack(this.element, `<div class="wbs-bay obs-bay">${plugin}${link}${meterModules}</div>`);
+    patchRack(this.host, `<div class="wbs-bay obs-bay">${plugin}${link}${meterModules}</div>`);
   }
 }
 
