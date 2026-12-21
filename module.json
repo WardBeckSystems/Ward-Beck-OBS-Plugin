@@ -98,9 +98,9 @@
    ]
   },
   {
-   "model": "M830S",
-   "name": "OBS Graphic",
-   "does": "ONE GRAPHIC OF THE TIMING RACK: COUNTER, CLOCK OR SCOREBOARD",
+   "model": "M830T",
+   "name": "OBS Counter",
+   "does": "THE COUNTS OF TIMER A AND TIMER B, FOR OBS",
    "view": "obs",
    "archive": null,
    "from": null,
@@ -118,10 +118,58 @@
     "out": "none"
    },
    "guide": [
-    "PUSH COUNTER, CLOCK or SCOREBOARD.",
-    "PUSH A or B for a timer.",
+    "SET a timer on the TIMER rack.",
+    "WATCH TIMER A count here.",
+    "WATCH TIMER B count here."
+   ]
+  },
+  {
+   "model": "M830K",
+   "name": "OBS Clock",
+   "does": "THE TIME OF DAY, FOR OBS",
+   "view": "obs",
+   "archive": null,
+   "from": null,
+   "core": {
+    "repo": "WardBeckSystems/M752U-Timer.WBSps.ca",
+    "path": "web/obs-bridge.ts",
+    "crate": null
+   },
+   "engine": null,
+   "io": {
+    "in": "data",
+    "out": "none"
+   },
+   "guide": [
+    "SET this computer to the right time.",
+    "WATCH TIME OF DAY here.",
+    "WATCH the seconds step."
+   ]
+  },
+  {
+   "model": "M830S",
+   "name": "OBS Scoreboard",
+   "does": "THE ARENA SCOREBOARD, FOR OBS",
+   "view": "obs",
+   "archive": null,
+   "from": null,
+   "core": {
+    "repo": "WardBeckSystems/M752U-Timer.WBSps.ca",
+    "path": "web/obs-bridge.ts",
+    "crate": null
+   },
+   "engine": {
+    "plugin": "timer",
+    "device": null
+   },
+   "io": {
+    "in": "data",
+    "out": "none"
+   },
+   "guide": [
     "PICK a board part for its stream.",
-    "WATCH it follow the main tab."
+    "SET the score on the main tab.",
+    "WATCH it follow here."
    ]
   }
  ]
