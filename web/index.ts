@@ -10,13 +10,13 @@
  *                                SUB 1-8, the auxiliary buses 1-8)
  *   M830M  OBS CHANNEL METERS    small square VU meters for every channel of every OBS stream in the Tap
  *   M830S  OBS GRAPHIC           one graphic of the TIMING rack, picked on its face: COUNTER, CLOCK or SCOREBOARD
- *                                (Timer.WBSps.ca/web/obs-bridge.ts; user, 2026-12-20)
+ *                                (user, 2026-12-20). Its face is the Timer's (Timer.WBSps.ca/web/obs-bridge.ts): the
+ *                                shell (src/app.ts) draws it into the bay that build() leaves for it (graphicBay).
  *
  * The plugin itself is this repository (plugin/, core/): see README.md. Used by: the XTM (Ward-Beck XTM console)'s src/app.ts (ObsView).
  */
 
 import { patchRack } from '../../src/modules/rack-patch';
-import { ObsGraphicBridge } from '../../Timer.WBSps.ca/web/obs-bridge';
 import { racks } from '../../src/audio/engine/racks';
 import { dotName } from '../../src/views/xtm/lib/dot-name';
 import {
@@ -66,6 +66,8 @@ export class ObsView {
   private poller: ObsChannelMeterPoller | null = null;
   /** Where render() draws the bucket's own modules. Why: the M830S OBS GRAPHIC keeps a bay of its own that render() leaves alone. */
   private host!: HTMLElement;
+  /** The bay of the M830S OBS GRAPHIC, first in the bucket. Why: the shell draws the Timer's face into it (a module repository imports no other). */
+  graphicBay!: HTMLElement;
 
   constructor(private element: HTMLElement) {}
 
@@ -75,7 +77,7 @@ export class ObsView {
     // the OBS GRAPHIC first: the graphic for OBS shows on the bucket's first tab
     this.element.innerHTML = '<div class="wbs-bay obs-graphic-bay"></div><div class="obs-host"></div>';
     this.host = this.element.querySelector<HTMLElement>('.obs-host')!;
-    new ObsGraphicBridge(this.element.querySelector<HTMLElement>('.obs-graphic-bay')!).build();
+    this.graphicBay = this.element.querySelector<HTMLElement>('.obs-graphic-bay')!;
     this.poller = new ObsChannelMeterPoller(this.element);
     racks.onChange(() => this.render());
     racks.watch(this.element);
