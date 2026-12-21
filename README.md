@@ -34,6 +34,20 @@ Needs OBS 30 or later from a package (`apt`, `dnf`). The Flatpak of OBS does not
 
 To send nothing to the Tap, put `{"send": false}` in `~/.config/obs-studio/plugin_config/wbs-tap/config.json`.
 
+## The meter bridge in pieces
+
+`WBS XTM-4 Meter Bridge` has a **Piece** list. Add the source once for each piece you want to place on its own:
+
+| Piece | Size |
+|---|---|
+| The whole meter bridge | 1600 × 300 |
+| POD-22 bargraph (left and right) | 1600 × 85 |
+| POD-22 left row / right row | 1600 × 44 / 1600 × 43 |
+| Left: VU and PPM / Right: VU and PPM | 656 × 215 / 656 × 215 |
+| Centre (phase and display, or the DR dial) | 288 × 215 |
+| VU: left and right / PPM: left and right | 620 × 215 |
+| VU left, VU right, PPM left, PPM right | 310 × 215 |
+
 ## The same outputs without the plugin
 
 The Tap also gives the named outputs as sound card inputs: `WBS MASTER`, `WBS SUB 1` … `8`, `WBS AUX 1` … `4`, `WBS MON SPKR`, `WBS MON CUE`. Any program can record them. In OBS: **Audio Input Capture (PulseAudio)**.

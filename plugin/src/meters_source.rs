@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use wbs_obs_core::follow::{find_directory, Follow, MAXIMUM_BLOCK};
 use wbs_obs_core::meters::{MeterBridgeDsp, PpmStandard};
-use wbs_obs_core::render::{BridgeRenderer, BridgeTheme};
+use wbs_obs_core::render::{BridgePiece, BridgeRenderer, BridgeTheme};
 use wbs_obs_core::{pick, tap};
 
 use crate::ffi::*;
@@ -24,6 +24,8 @@ const THEME: &std::ffi::CStr = c"theme";
 const PPM_STD: &std::ffi::CStr = c"ppm_standard";
 const REF_LEVEL: &std::ffi::CStr = c"ref_level";
 const SHOW_BAR: &std::ffi::CStr = c"show_bargraph";
+/// The piece of the bridge this source shows (render.rs BridgePiece): the whole bridge, the POD-22, a side, the VUs …
+const PIECE: &std::ffi::CStr = c"piece";
 
 /// 60 fps render cadence (~16.67 ms per video frame).
 const FRAME_INTERVAL: Duration = Duration::from_micros(16_667);
@@ -40,6 +42,7 @@ struct MeterConfig {
     ppm_standard: PpmStandard,
     ref_zero_vu_dbfs: f64,
     show_bargraph: bool,
+    piece: BridgePiece,
 }
 
 impl Default for MeterConfig {
@@ -51,6 +54,7 @@ impl Default for MeterConfig {
             ppm_standard: PpmStandard::Type2Bbc,
             ref_zero_vu_dbfs: -18.0,
             show_bargraph: true,
+            piece: BridgePiece::Bridge,
         }
     }
 }
@@ -89,8 +93,10 @@ unsafe fn read_config(settings: *mut obs_data_t) -> MeterConfig {
     let ppm_standard = PpmStandard::parse(&text(obs_data_get_string(settings, PPM_STD.as_ptr())));
     let ref_str = text(obs_data_get_string(settings, REF_LEVEL.as_ptr()));
     let ref_zero_vu_dbfs = if ref_str == "-20" { -20.0 } else { -18.0 };
-    let show_bargraph = obs_data_get_bool(settings, SHOW_BAR.as_ptr());
-    MeterConfig { pick: picked, label, theme, ppm_standard, ref_zero_vu_dbfs, show_bargraph }
+    let piece = BridgePiece::parse(&text(obs_data_get_string(settings, PIECE.as_ptr())));
+    // a piece of the POD-22 needs the bargraph drawn, whatever the setting says
+    let show_bargraph = obs_data_get_bool(settings, SHOW_BAR.as_ptr()) || piece.needs_bargraph();
+    MeterConfig { pick: picked, label, theme, ppm_standard, ref_zero_vu_dbfs, show_bargraph, piece }
 }
 
 fn run_meter_loop(source_pointer: SourcePointer, shared_cfg: Arc<Mutex<MeterConfig>>, run: Arc<AtomicBool>) {
@@ -104,6 +110,8 @@ fn run_meter_loop(source_pointer: SourcePointer, shared_cfg: Arc<Mutex<MeterConf
     let mut dsp = MeterBridgeDsp::new(48_000, active_cfg.ppm_standard, active_cfg.ref_zero_vu_dbfs);
     let mut renderer = BridgeRenderer::new(active_cfg.theme, active_cfg.show_bargraph);
     let mut next_frame = Instant::now();
+    // the piece cut out of the whole bridge's frame (none for the whole bridge)
+    let mut piece_pixels: Vec<u8> = Vec::new();
 
     while run.load(Ordering::Acquire) {
         let cfg = shared_cfg.lock().unwrap_or_else(|p| p.into_inner()).clone();
@@ -164,9 +172,14 @@ fn run_meter_loop(source_pointer: SourcePointer, shared_cfg: Arc<Mutex<MeterConf
                 dsp.decay_silence(decay_frames);
             }
             let snap = dsp.snapshot();
-            let width = renderer.width();
-            let height = renderer.height();
-            let pixels = renderer.render_frame(&snap, &active_cfg.label);
+            let (bridge_width, bridge_height) = (renderer.width(), renderer.height());
+            let bridge_pixels = renderer.render_frame(&snap, &active_cfg.label);
+            let (width, height, pixels): (u32, u32, &[u8]) = if active_cfg.piece == BridgePiece::Bridge {
+                (bridge_width, bridge_height, bridge_pixels)
+            } else {
+                let (piece_width, piece_height) = active_cfg.piece.cut(bridge_pixels, bridge_width, active_cfg.show_bargraph, &mut piece_pixels);
+                (piece_width, piece_height, &piece_pixels)
+            };
 
             let mut frame = obs_source_frame {
                 data: [std::ptr::null_mut(); MAX_AV_PLANES],
@@ -281,6 +294,7 @@ unsafe extern "C" fn defaults(settings: *mut obs_data_t) {
     obs_data_set_default_string(settings, PPM_STD.as_ptr(), c"type2".as_ptr());
     obs_data_set_default_string(settings, REF_LEVEL.as_ptr(), c"-18".as_ptr());
     obs_data_set_default_bool(settings, SHOW_BAR.as_ptr(), true);
+    obs_data_set_default_string(settings, PIECE.as_ptr(), c"bridge".as_ptr());
 }
 
 unsafe fn add(property: *mut obs_property_t, name: &str, value: &str) {
@@ -316,6 +330,17 @@ unsafe extern "C" fn group_picked(
 unsafe extern "C" fn properties(_: *mut c_void) -> *mut obs_properties_t {
     let props = obs_properties_create();
     guard((), || {
+        // the piece first: add this source once for each piece of the bridge to place apart (user, 2026-12-21)
+        let piece_list = obs_properties_add_list(
+            props,
+            PIECE.as_ptr(),
+            c"Piece".as_ptr(),
+            OBS_COMBO_TYPE_LIST,
+            OBS_COMBO_FORMAT_STRING,
+        );
+        for (_, value, name) in BridgePiece::ALL {
+            add(piece_list, name, value);
+        }
         let group_list = obs_properties_add_list(
             props,
             GROUP.as_ptr(),
