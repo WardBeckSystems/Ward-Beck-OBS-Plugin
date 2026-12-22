@@ -119,7 +119,7 @@ unsafe fn chosen(settings: *mut obs_data_t) -> Option<pick::Pick> {
 }
 
 unsafe extern "C" fn get_name(_: *mut c_void) -> *const c_char {
-    c"WBS TAP".as_ptr()
+    c"WBS Audio Tap".as_ptr()
 }
 
 unsafe extern "C" fn create(settings: *mut obs_data_t, source: *mut obs_source_t) -> *mut c_void {
