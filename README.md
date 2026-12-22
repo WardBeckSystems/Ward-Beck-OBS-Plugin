@@ -34,6 +34,17 @@ Needs OBS 30 or later from a package (`apt`, `dnf`). The Flatpak of OBS does not
 
 To send nothing to the Tap, put `{"send": false}` in `~/.config/obs-studio/plugin_config/wbs-tap/config.json`.
 
+## The score board: WBS Score
+
+A second source, **WBS Score**, is in OBS under **Sources ▸ + ▸ WBS Score** (it is always in the list, with or without a game). It draws the board of one game of the SPORTS racks (XTM ▸ SPORTS): HOME and VISITOR scores, the clock, the period, the possession lamps and the GOAL and END lights, 1280 × 360 at 30 frames a second.
+
+| Setting | What it does |
+|---|---|
+| Game | The games the Tap knows now (`GET /api/sports/outputs`); with none, the board stands blank until one is made |
+| Tap address | Where the Tap answers (default: this computer) |
+
+Make a game on the S750 SPORTS CONTROLLER in the XTM and it shows up in the Game list; the board follows its scores, clock, period, possession and lights while the Tap runs.
+
 ## The meter bridge in pieces
 
 `WBS XTM-4 Meter Bridge` has a **Piece** list. Add the source once for each piece you want to place on its own:
