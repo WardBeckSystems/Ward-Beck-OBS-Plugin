@@ -4,7 +4,7 @@
  * "a module that presents the OBS downloader to tie the console into OBS", "right of nmos", "to the left of control").
  *
  *   M830   OBS PLUGIN (3)        the plugin's release (its version from GitHub), DOWNLOAD for this computer, the steps
- *   M830L  OBS LINK (2)          CONSOLE → OBS: what the `WBS TAP` source offers; OBS → TAP: the OBS streams the Tap
+ *   M830L  OBS LINK (2)          CONSOLE → OBS: what the `Ward-Beck Audio Tap` source offers; OBS → TAP: the OBS streams the Tap
  *                                hears now, green (the lamp is lit while any is there)
  *   M830C  CONSOLE OBS METERS    small square VU (Volume Unit) meters for every console bus channel sent to OBS (MASTER,
  *                                SUB 1-8, the auxiliary buses 1-8)
@@ -30,7 +30,7 @@ const REPOSITORY_URL = 'https://github.com/WardBeckSystems/Ward-Beck-OBS-Plugin'
 const API = 'https://api.github.com/repos/WardBeckSystems/Ward-Beck-OBS-Plugin/releases/latest';
 /** The release file for each system there is one for (Linux only, 2026-12-17). */
 const FILES: Record<string, string> = { LINUX: 'wbs-tap-obs-linux-x86_64.tar.gz' };
-/** What the `WBS TAP` source offers in OBS (README: `MASTER`, `SUB 1-8`, `AUX 1-8`, `XTM-4 VU`). */
+/** What the `Ward-Beck Audio Tap` source offers in OBS (README: `MASTER`, `SUB 1-8`, `AUX 1-8`, `XTM-4 VU`). */
 const OFFERS = ['MASTER', 'SUB 1-8', 'AUX 1-8', 'XTM-4 VU'];
 const LINK_ROWS = 6;
 
@@ -92,10 +92,10 @@ export class ObsView {
     const href = file ? `${REPOSITORY_URL}/releases/latest/download/${file}` : `${REPOSITORY_URL}/releases/latest`;
     const key = file ? `DOWNLOAD FOR ${os}` : os ? `${os}: NOT YET` : 'RELEASES';
     const tip = file ? `Download ${file}, the plugin for ${os}` : `There is no plugin for ${os || 'this device'} yet: the releases`;
-    const steps = ['UNPACK IT', 'RUN ./install.sh', 'START OBS AGAIN', 'SOURCES ▸ + ▸ WBS TAP', 'SOURCES ▸ + ▸ WBS XTM-4 METER BRIDGE'];
+    const steps = ['UNPACK IT', 'RUN ./install.sh', 'START OBS AGAIN', 'SOURCES ▸ + ▸ WARD-BECK AUDIO TAP', 'SOURCES ▸ + ▸ WARD-BECK METERS'];
     const plugin = `<section class="wbs-mod obs-mod obs-plugin" data-rack-units="3" style="--rack-units:3" data-card="OBS Plugin" aria-label="M830 OBS plugin download">
       <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M830</span></div>
-      <div class="wbs-mod-grp" data-title="WBS TAP FOR OBS">${dotName(version || 'RELEASES', 12, 'obs-ver', version ? 'green' : 'red')}</div>
+      <div class="wbs-mod-grp" data-title="WARD-BECK AUDIO TAP FOR OBS">${dotName(version || 'RELEASES', 12, 'obs-ver', version ? 'green' : 'red')}</div>
       <a class="wbs-key obs-get" href="${escapeHtml(href)}" target="_blank" rel="noopener" title="${escapeHtml(tip)}">${escapeHtml(key)}</a>
       <p class="obs-also" title="The Tap's installer puts the plugin into OBS when OBS is there (line obs; bash install.sh --with obs when OBS comes later)">ALSO IN THE TAP'S INSTALLER</p>
       <ol class="obs-steps">${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>

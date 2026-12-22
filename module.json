@@ -21,7 +21,7 @@
     "PUSH DOWNLOAD.",
     "TYPE ./install.sh in the unpacked folder.",
     "TURN OBS off and on again.",
-    "PICK SOURCES ▸ + ▸ WBS TAP in OBS.",
+    "PICK SOURCES ▸ + ▸ WARD-BECK AUDIO TAP in OBS.",
     "WATCH its meter move in the OBS mixer."
    ]
   },
@@ -92,7 +92,7 @@
     "out": "none"
    },
    "guide": [
-    "TURN OBS on with WBS TAP installed.",
+    "TURN OBS on with the plugin installed.",
     "WATCH OBS › TAP list every channel.",
     "WATCH each small VU needle move."
    ]

@@ -7,8 +7,8 @@
 //! - A source is sent after its filters and before its fader in OBS. The console has its own fader. A source that is
 //!   muted in OBS is silent here too.
 //! - The id of the stream is the id that OBS gives the source, so a route in the console holds after a restart.
-//! - `WBS TAP` sources are not sent: the console has them already, and a loop would howl. The tracks carry the mix of
-//!   OBS, with these sources in it: take a `WBS TAP` source off a track to make a mix-minus.
+//! - `Ward-Beck Audio Tap` sources are not sent: the console has them already, and a loop would howl. The tracks carry the mix of
+//!   OBS, with these sources in it: take a `Ward-Beck Audio Tap` source off a track to make a mix-minus.
 //! - The streams are made and removed on the thread of this file, never on an audio thread of OBS.
 
 use std::collections::HashMap;
@@ -142,7 +142,7 @@ unsafe extern "C" fn track_audio(out_pointer: *mut c_void, _: usize, block: *mut
     guard((), || (*(out_pointer as *const Out)).write(block, false))
 }
 
-/// Starts to send one source, when it is an input with audio and not a `WBS TAP`.
+/// Starts to send one source, when it is an input with audio and not a `Ward-Beck Audio Tap`.
 unsafe fn add(source: *mut obs_source_t) {
     if source.is_null()
         || obs_source_get_type(source) != OBS_SOURCE_TYPE_INPUT

@@ -1,8 +1,8 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! Native OBS video source `WBS XTM-4 Meter Bridge`: renders the full Ward-Beck Systems XTM-4
+//! Native OBS video source `Ward-Beck Meters`: renders the full Ward-Beck Systems XTM-4
 //! meter bridge (Left/Right M405 VU, Left/Right M433/M434 PPM, center console with Phase LEDs/VFD
 //! or vintage DR dial/AC lamp, and POD-22 57-segment stereo LED bargraph) directly from any
-//! WBS TAP / MXL stream (CONSOLE MASTER/SUB/AUX, Tap streams, or OBS PROGRAM / TRACKS).
+//! Ward-Beck Audio Tap / MXL stream (CONSOLE MASTER/SUB/AUX, Tap streams, or OBS PROGRAM / TRACKS).
 
 use std::ffi::{c_char, c_void, CString};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -242,7 +242,7 @@ fn keep_wanting(shared_cfg: Arc<Mutex<MeterConfig>>, run: Arc<AtomicBool>) {
 }
 
 unsafe extern "C" fn get_name(_: *mut c_void) -> *const c_char {
-    c"WBS XTM-4 Meter Bridge".as_ptr()
+    c"Ward-Beck Meters".as_ptr()
 }
 
 unsafe extern "C" fn create(settings: *mut obs_data_t, source: *mut obs_source_t) -> *mut c_void {

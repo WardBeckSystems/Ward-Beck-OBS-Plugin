@@ -1,17 +1,17 @@
-# WBS TAP for OBS
+# Ward-Beck Audio Tap for OBS
 
 An OBS Studio plugin for Linux. It joins OBS and the [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) on the same computer, in both directions, with no sound card between them.
 
 | Direction | What you get |
 |---|---|
-| Console → OBS | The source **WBS TAP**: MASTER, SUB 1-8 and AUX 1-4 of the console (one, or a pair), and every other stream of the Tap, in groups |
+| Console → OBS | The source **Ward-Beck Audio Tap**: MASTER, SUB 1-8 and AUX 1-4 of the console (one, or a pair), and every other stream of the Tap, in groups |
 | OBS → Tap | Each audio source of OBS (microphones, webcams, media, desktop) as a stream `OBS <name>`, the program as `OBS PROGRAM`, the six tracks as `OBS TRACK 1` … `6` |
 
 - The samples do not change on the way: 32-bit float, 48 kHz, no resampling. OBS must run at 48 kHz.
 - Sync: each block carries the time that its samples have on the Tap's clock, so the sound stays with the picture.
-- The Tap sleeps when nobody listens. A WBS TAP source wakes the stream it plays.
+- The Tap sleeps when nobody listens. A Ward-Beck Audio Tap source wakes the stream it plays.
 - A muted OBS source is silent in the Tap. Filters are in, the OBS fader is not: the console has its own.
-- A WBS TAP source is not sent back as a stream of its own (it would loop). It is in `OBS PROGRAM` and the tracks if you put it there.
+- A Ward-Beck Audio Tap source is not sent back as a stream of its own (it would loop). It is in `OBS PROGRAM` and the tracks if you put it there.
 
 ## Install
 
@@ -28,15 +28,15 @@ Needs OBS 30 or later from a package (`apt`, `dnf`). The Flatpak of OBS does not
 
 ## Use
 
-1. **Sources ▸ + ▸ WBS TAP**.
+1. **Sources ▸ + ▸ Ward-Beck Audio Tap**.
 2. **Group**: CONSOLE. **Output**: AUX 3, SUB 1-2, MASTER …
 3. The Tap: the OBS streams are in the POOL MANAGER, so any input picker can take them.
 
 To send nothing to the Tap, put `{"send": false}` in `~/.config/obs-studio/plugin_config/wbs-tap/config.json`.
 
-## The score board: WBS Score
+## The score board: Ward-Beck Score
 
-A second source, **WBS Score**, is in OBS under **Sources ▸ + ▸ WBS Score** (it is always in the list, with or without a game). It draws the board of one game of the SPORTS racks (XTM ▸ SPORTS): HOME and VISITOR scores, the clock, the period, the possession lamps and the GOAL and END lights, 1280 × 360 at 30 frames a second.
+A second source, **Ward-Beck Score**, is in OBS under **Sources ▸ + ▸ Ward-Beck Score** (it is always in the list, with or without a game). It draws the board of one game of the SPORTS racks (XTM ▸ SPORTS): HOME and VISITOR scores, the clock, the period, the possession lamps and the GOAL and END lights, 1280 × 360 at 30 frames a second.
 
 | Setting | What it does |
 |---|---|
@@ -47,7 +47,7 @@ Make a game on the S750 SPORTS CONTROLLER in the XTM and it shows up in the Game
 
 ## The meter bridge in pieces
 
-`WBS XTM-4 Meter Bridge` has a **Piece** list. Add the source once for each piece you want to place on its own:
+`Ward-Beck Meters` has a **Piece** list. Add the source once for each piece you want to place on its own:
 
 | Piece | Size |
 |---|---|
@@ -85,4 +85,4 @@ Apache 2.0, © 2016 Tony Kuzub, contributor and maintainer. OBS Studio is a sepa
 | Module | Width | What it is |
 |---|---|---|
 | M830 OBS PLUGIN | 3 | The latest release, **DOWNLOAD** for this computer, the four steps to install |
-| M830L OBS LINK | 2 | CONSOLE › OBS: what the WBS TAP source offers. OBS › TAP: the OBS streams the Tap hears now, in green; the lamp is lit while there is one |
+| M830L OBS LINK | 2 | CONSOLE › OBS: what the Ward-Beck Audio Tap source offers. OBS › TAP: the OBS streams the Tap hears now, in green; the lamp is lit while there is one |

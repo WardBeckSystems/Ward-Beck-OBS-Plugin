@@ -1,5 +1,5 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! The source `WBS TAP`: a bus of the console, or any stream of the Tap, in OBS (Open Broadcaster Software).
+//! The source `Ward-Beck Audio Tap`: a bus of the console, or any stream of the Tap, in OBS (Open Broadcaster Software).
 
 use std::ffi::{c_char, c_int, c_void, CString};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -119,7 +119,7 @@ unsafe fn chosen(settings: *mut obs_data_t) -> Option<pick::Pick> {
 }
 
 unsafe extern "C" fn get_name(_: *mut c_void) -> *const c_char {
-    c"WBS Audio Tap".as_ptr()
+    c"Ward-Beck Audio Tap".as_ptr()
 }
 
 unsafe extern "C" fn create(settings: *mut obs_data_t, source: *mut obs_source_t) -> *mut c_void {

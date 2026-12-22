@@ -1,5 +1,5 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! Native OBS (Open Broadcaster Software) video source `WBS Score`: the score board of a game of the SPORTS racks (HOME and VISITOR scores, the game
+//! Native OBS (Open Broadcaster Software) video source `Ward-Beck Score`: the score board of a game of the SPORTS racks (HOME and VISITOR scores, the game
 //! clock, the period, possession, the goal and end-of-period lights).
 //!
 //! Why: user, 2026-12-21: "i dont see the WBS (Ward-Beck Systems) score ... once [a game] is created it should show up in a list but the
@@ -120,7 +120,7 @@ fn run_score_loop(source_pointer: SourcePointer, chosen_game: Arc<Mutex<String>>
 }
 
 unsafe extern "C" fn get_name(_: *mut c_void) -> *const c_char {
-    c"WBS Score".as_ptr()
+    c"Ward-Beck Score".as_ptr()
 }
 
 unsafe extern "C" fn create(settings: *mut obs_data_t, source: *mut obs_source_t) -> *mut c_void {
@@ -197,7 +197,7 @@ pub fn register() {
         unused: [None; 26],
         icon_type: OBS_ICON_TYPE_CUSTOM,
     };
-    log(LOG_INFO, "source WBS Score registered");
+    log(LOG_INFO, "source Ward-Beck Score registered");
     // SAFETY: OBS copies the struct; the strings and function pointers live for the module lifetime.
     unsafe { obs_register_source_s(&source_type, std::mem::size_of::<obs_source_info>()) };
 }

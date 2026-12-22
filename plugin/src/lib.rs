@@ -1,9 +1,9 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
 //! The OBS (Open Broadcaster Software) plugin of the Ward-Beck Audio Tap.
 //!
-//! - source.rs: the source `WBS TAP` plays a bus of the console (`MASTER`, `SUB 1-8`, `AUX 1-4`) or any Tap stream in OBS.
-//! - meters_source.rs: the source `WBS XTM-4 Meter Bridge`, the meter bridge drawn from a stream.
-//! - score_source.rs: the source `WBS Score`, the board of a game of the SPORTS racks (always listed).
+//! - source.rs: the source `Ward-Beck Audio Tap` plays a bus of the console (`MASTER`, `SUB 1-8`, `AUX 1-4`) or any Tap stream in OBS.
+//! - meters_source.rs: the source `Ward-Beck Meters`, the meter bridge drawn from a stream.
+//! - score_source.rs: the source `Ward-Beck Score`, the board of a game of the SPORTS racks (always listed).
 //! - send.rs: each audio source of OBS, and its six tracks, as streams of the Tap.
 //!
 //! Both go through MXL (Media eXchange Layer) shared memory: no sound card, no network, no change to a sample.
@@ -48,7 +48,7 @@ pub extern "C" fn obs_module_ver() -> u32 {
 
 #[no_mangle]
 pub extern "C" fn obs_module_name() -> *const c_char {
-    c"WBS TAP".as_ptr()
+    c"Ward-Beck Audio Tap".as_ptr()
 }
 
 #[no_mangle]
