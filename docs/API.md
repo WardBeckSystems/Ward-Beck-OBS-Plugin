@@ -36,10 +36,11 @@ Collected 2026-12-16 from the OBS source at tag 32.2.0, its headers and the Tap.
 
 | Thing | Value |
 |---|---|
-| Streams | `/dev/shm/mxl/<domain>/<flow id>/`: `flow_def.json` + `ring.header` + `ring.data`, or `/dev/shm/mxl/domain-wbs-plugins/<uuid>.mxl-flow/`: `flow_def.json` + `data` + `channels` |
+| Streams | `/dev/shm/mxl/<domain>/<flow id>/`: `flow_def.json` + `ring.header` + `ring.data`, or `/dev/shm/mxl/domain-wbs-plugins/<uuid>.mxl-flow/`: `flow_def.json` + `data` + `channels`. Defect: the stream list (`core/src/pick.rs`) reads `flow_definition.json` |
 | Console | `wbs-faders-master` (2 ch), `wbs-faders-sub` (8 ch: SUB 1-8), `wbs-faders-aux` (4 ch: AUX 1-4) |
 | Ring | Planar 32-bit float, 48 kHz. The write position is in the header; the reader keeps its own place |
 | Wake | `GET http://127.0.0.1:8467/api/mxl/flow/<id>/levels`: starts the stream, and keeps the Tap awake 20 s |
+| Games | `GET http://127.0.0.1:8467/api/sports/outputs`: the games for the source Ward-Beck Score |
 | Sound cards | `GET http://127.0.0.1:8467/api/soundcards`: the named outputs `wbs_out_*`, and which of them a program records |
 
 Environment: `WBS_TAP` (address of the Tap), `WBS_SHM_BASE` (folder of the streams).
