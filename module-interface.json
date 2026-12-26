@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "interfaceVersion": 1,
+  "path": "Ward-Beck-OBS-Plugin",
+  "shell": {
+    "repository": "https://github.com/WardBeckSystems/XTM.WBSps.ca.git",
+    "commit": "a9f051b65b3c317d087279e534c4ec13c90a34f0"
+  },
+  "takes": {
+    "shell": [
+      "src/audio/engine/racks",
+      "src/core/tap-base",
+      "src/modules/rack-patch",
+      "src/modules/square-vu",
+      "src/modules/visible-loop",
+      "src/views/xtm/lib/dot-name"
+    ],
+    "otherModules": [],
+    "packages": [],
+    "audioTapWorkspace": [],
+    "gitCrates": [
+      "https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core.git"
+    ],
+    "outside": []
+  },
+  "selfContained": false,
+  "notYet": [
+    "has no tests (test/module-test.json)"
+  ]
+}
