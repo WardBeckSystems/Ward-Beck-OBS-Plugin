@@ -1,6 +1,6 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
- * Small square VU meters for all Console → OBS and OBS → Tap channels (M830C and M830M).
+ * Small square VU (Volume Unit) meters for all Console → OBS (Open Broadcaster Software) and OBS → Tap channels (M830C and M830M).
  *
  * - M830C (CONSOLE METERS): one small square VU meter per channel across the console's MASTER, SUB 1–8 and AUX 1–8
  *   buses (matching each flow's live channel count from the Tap), paged 8 channels per width-2 rack module.
@@ -15,8 +15,9 @@ import { racks, type RackFlow } from '../../src/audio/engine/racks';
 import { tapBase } from '../../src/core/tap-base';
 import { squareVuSvg, moveDial, SQVU_DEFS } from '../../src/modules/square-vu';
 import { ShownTimer, shownFrames } from '../../src/modules/visible-loop';
+import { escapeMarkup } from '../../src/core/escape-markup';
 
-/** Reference alignment: −18 dBFS = 0 VU (Ward-Beck / EBU standard). */
+/** Reference alignment: −18 dBFS = 0 VU (Ward-Beck / EBU (European Broadcasting Union) standard). */
 const ZERO_VU_OFFSET_DB = 18;
 /** Channels per width-2 meter bank module (2 columns × 4 rows). */
 const CHANNELS_PER_BANK = 8;
@@ -37,10 +38,8 @@ interface FlowLevelsReply {
   peak_db?: (number | null)[];
 }
 
-const escapeHtml = (value: unknown): string =>
-  String(value ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
 
-/** Ensures the square-VU SVG gradients (#sqvu-defs and #ir-vu-card / #ir-vu-lamp-bot) exist in the document. */
+/** Ensures the square-VU SVG (Scalable Vector Graphics) gradients (#sqvu-defs and #ir-vu-card / #ir-vu-lamp-bot) exist in the document. */
 export function installObsVuDefs(): void {
   if (!document.getElementById('sqvu-defs')) {
     document.body.insertAdjacentHTML('beforeend', SQVU_DEFS);
@@ -137,12 +136,12 @@ function renderBankModules(
   opts: { model: string; card: string; groupTitle: string; foot: string; emptyLabel: string; idle: boolean },
 ): string {
   if (!channels.length) {
-    return `<section class="wbs-mod obs-mod obs-meters${opts.idle ? ' ir-idle' : ''}" data-rack-units="2" style="--rack-units:2" data-card="${escapeHtml(opts.card)}" aria-label="${escapeHtml(`${opts.model} ${opts.card}`)}">
-      <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${escapeHtml(opts.model)}</span></div>
-      <div class="wbs-mod-grp" data-title="${escapeHtml(opts.groupTitle)}">
-        <div class="obs-vu-empty">${escapeHtml(opts.emptyLabel)}</div>
+    return `<section class="wbs-mod obs-mod obs-meters${opts.idle ? ' ir-idle' : ''}" data-rack-units="2" style="--rack-units:2" data-card="${escapeMarkup(opts.card)}" aria-label="${escapeMarkup(`${opts.model} ${opts.card}`)}">
+      <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${escapeMarkup(opts.model)}</span></div>
+      <div class="wbs-mod-grp" data-title="${escapeMarkup(opts.groupTitle)}">
+        <div class="obs-vu-empty">${escapeMarkup(opts.emptyLabel)}</div>
       </div>
-      <div class="wbs-mod-does">${escapeHtml(opts.foot)}</div>
+      <div class="wbs-mod-does">${escapeMarkup(opts.foot)}</div>
     </section>`;
   }
 
@@ -153,17 +152,17 @@ function renderBankModules(
     const title = bankCount > 1 ? `${opts.groupTitle} ${bank + 1}/${bankCount}` : opts.groupTitle;
     const cells = slice
       .map(
-        (ch) => `<div class="obs-vu-cell" data-obs-vu-flow="${escapeHtml(ch.flowId)}" data-obs-vu-ch="${ch.channel}" title="${escapeHtml(ch.title)}">`
+        (ch) => `<div class="obs-vu-cell" data-obs-vu-flow="${escapeMarkup(ch.flowId)}" data-obs-vu-ch="${ch.channel}" title="${escapeMarkup(ch.title)}">`
           + `<div class="obs-vu-dial">${squareVuSvg(undefined, 'crop')}</div>`
-          + `<span class="obs-vu-lbl">${escapeHtml(ch.label)}</span>`
+          + `<span class="obs-vu-lbl">${escapeMarkup(ch.label)}</span>`
           + `</div>`,
       )
       .join('');
     html.push(
-      `<section class="wbs-mod obs-mod obs-meters${opts.idle ? ' ir-idle' : ''}" data-rack-units="2" style="--rack-units:2" data-card="${escapeHtml(opts.card)}" aria-label="${escapeHtml(`${opts.model} ${opts.card} ${bank + 1}`)}">`
-      + `<div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${escapeHtml(opts.model)}</span></div>`
-      + `<div class="wbs-mod-grp" data-title="${escapeHtml(title)}"><div class="obs-vu-grid">${cells}</div></div>`
-      + `<div class="wbs-mod-does">${escapeHtml(opts.foot)}</div>`
+      `<section class="wbs-mod obs-mod obs-meters${opts.idle ? ' ir-idle' : ''}" data-rack-units="2" style="--rack-units:2" data-card="${escapeMarkup(opts.card)}" aria-label="${escapeMarkup(`${opts.model} ${opts.card} ${bank + 1}`)}">`
+      + `<div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${escapeMarkup(opts.model)}</span></div>`
+      + `<div class="wbs-mod-grp" data-title="${escapeMarkup(title)}"><div class="obs-vu-grid">${cells}</div></div>`
+      + `<div class="wbs-mod-does">${escapeMarkup(opts.foot)}</div>`
       + `</section>`,
     );
   }

@@ -25,6 +25,7 @@ import {
   obsFlows,
   renderObsMeterModules,
 } from './meters';
+import { escapeMarkup } from '../../src/core/escape-markup';
 
 const REPOSITORY_URL = 'https://github.com/WardBeckSystems/Ward-Beck-OBS-Plugin';
 const API = 'https://api.github.com/repos/WardBeckSystems/Ward-Beck-OBS-Plugin/releases/latest';
@@ -34,7 +35,6 @@ const FILES: Record<string, string> = { LINUX: 'wbs-tap-obs-linux-x86_64.tar.gz'
 const OFFERS = ['MASTER', 'SUB 1-8', 'AUX 1-8', 'XTM-4 VU'];
 const LINK_ROWS = 6;
 
-const escapeHtml = (value: unknown): string => String(value ?? '').replace(/[&<>"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character]!));
 
 /** This computer's system, as the release files name it ('' a phone or tablet). */
 function osName(): string {
@@ -96,9 +96,9 @@ export class ObsView {
     const plugin = `<section class="wbs-mod obs-mod obs-plugin" data-rack-units="3" style="--rack-units:3" data-card="OBS Plugin" aria-label="M830 OBS plugin download">
       <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M830</span></div>
       <div class="wbs-mod-grp" data-title="WARD-BECK AUDIO TAP FOR OBS">${dotName(version || 'RELEASES', 12, 'obs-ver', version ? 'green' : 'red')}</div>
-      <a class="wbs-key obs-get" href="${escapeHtml(href)}" target="_blank" rel="noopener" title="${escapeHtml(tip)}">${escapeHtml(key)}</a>
+      <a class="wbs-key obs-get" href="${escapeMarkup(href)}" target="_blank" rel="noopener" title="${escapeMarkup(tip)}">${escapeMarkup(key)}</a>
       <p class="obs-also" title="The Tap's installer puts the plugin into OBS when OBS is there (line obs; bash install.sh --with obs when OBS comes later)">ALSO IN THE TAP'S INSTALLER</p>
-      <ol class="obs-steps">${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
+      <ol class="obs-steps">${steps.map((step) => `<li>${escapeMarkup(step)}</li>`).join('')}</ol>
       <a class="wbs-key obs-readme" href="${REPOSITORY_URL}#readme" target="_blank" rel="noopener" title="How it works, how to build it">README</a>
       <div class="wbs-mod-does">OBS Plugin</div>
     </section>`;
