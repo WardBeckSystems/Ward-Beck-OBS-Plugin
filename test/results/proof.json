@@ -1,0 +1,65 @@
+{
+ "format": 1,
+ "units": {
+  "tests": {
+   "format": 1,
+   "unit": "tests",
+   "status": "skipped",
+   "why": "no test/module-test.json: this module is not tested",
+   "date": "2026-12-26T13:37:12Z",
+   "fingerprint": "e7c69174c2981f011ac3e72019080a7390e55accab46a98f3cccd38177d40292",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "820b844596688ebadf8cc5fdc6d08bf34efe4f6c",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "25093dc9ace7"
+  }
+ },
+ "sets": {
+  "25093dc9ace7": [
+   "Ward-Beck-OBS-Plugin/.gitignore",
+   "Ward-Beck-OBS-Plugin/Cargo.lock",
+   "Ward-Beck-OBS-Plugin/Cargo.toml",
+   "Ward-Beck-OBS-Plugin/LICENSE",
+   "Ward-Beck-OBS-Plugin/NOTICE",
+   "Ward-Beck-OBS-Plugin/README.md",
+   "Ward-Beck-OBS-Plugin/SBOM.md",
+   "Ward-Beck-OBS-Plugin/TEST.md",
+   "Ward-Beck-OBS-Plugin/core/Cargo.toml",
+   "Ward-Beck-OBS-Plugin/core/examples/console.rs",
+   "Ward-Beck-OBS-Plugin/core/examples/look.rs",
+   "Ward-Beck-OBS-Plugin/core/src/clock.rs",
+   "Ward-Beck-OBS-Plugin/core/src/follow.rs",
+   "Ward-Beck-OBS-Plugin/core/src/lib.rs",
+   "Ward-Beck-OBS-Plugin/core/src/meters.rs",
+   "Ward-Beck-OBS-Plugin/core/src/names.rs",
+   "Ward-Beck-OBS-Plugin/core/src/pick.rs",
+   "Ward-Beck-OBS-Plugin/core/src/render.rs",
+   "Ward-Beck-OBS-Plugin/core/src/tap.rs",
+   "Ward-Beck-OBS-Plugin/docs/API.md",
+   "Ward-Beck-OBS-Plugin/install.sh",
+   "Ward-Beck-OBS-Plugin/midi/README.md",
+   "Ward-Beck-OBS-Plugin/midi/profile.json",
+   "Ward-Beck-OBS-Plugin/module-interface.json",
+   "Ward-Beck-OBS-Plugin/module.json",
+   "Ward-Beck-OBS-Plugin/plugin/Cargo.toml",
+   "Ward-Beck-OBS-Plugin/plugin/src/ffi.rs",
+   "Ward-Beck-OBS-Plugin/plugin/src/lib.rs",
+   "Ward-Beck-OBS-Plugin/plugin/src/meters_source.rs",
+   "Ward-Beck-OBS-Plugin/plugin/src/score_source.rs",
+   "Ward-Beck-OBS-Plugin/plugin/src/send.rs",
+   "Ward-Beck-OBS-Plugin/plugin/src/source.rs",
+   "Ward-Beck-OBS-Plugin/sbom.cdx.json",
+   "Ward-Beck-OBS-Plugin/test/abi.c",
+   "Ward-Beck-OBS-Plugin/test/run.mjs",
+   "Ward-Beck-OBS-Plugin/test/run.sh",
+   "Ward-Beck-OBS-Plugin/test/stub/simde/x86/sse2.h",
+   "Ward-Beck-OBS-Plugin/web/index.ts",
+   "Ward-Beck-OBS-Plugin/web/meters.ts",
+   "Ward-Beck-OBS-Plugin/web/obs.css"
+  ]
+ }
+}
