@@ -1,9 +1,9 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! Software renderer for the Ward-Beck Systems XTM-4 Meter Bridge (BGRA8, 1600×300 / 1600×215).
+//! Software renderer for the WBS (Ward-Beck Systems) XTM-4 Meter Bridge (BGRA8, 1600×300 / 1600×215).
 //!
-//! Pre-renders the static meter bridge faceplate (bezel, amber M405 VU faces, black M433/M434 PPM faces,
+//! Pre-renders the static meter bridge faceplate (bezel, amber M405 VU (Volume Unit) faces, black M433/M434 PPM (Peak Programme Meter) faces,
 //! center console, and unlit POD-22 bargraph wells) once, then composites only the live needles, phase LEDs,
-//! VFD dot-matrix readout, DR knob pointer, and lit POD-22 LED segments at 60 fps with zero per-frame allocations.
+//! VFD (Vacuum Fluorescent Display) dot-matrix readout, DR knob pointer, and lit POD-22 LED segments at 60 fps with zero per-frame allocations.
 
 use std::f32::consts::PI;
 
@@ -14,12 +14,12 @@ pub const BRIDGE_HEIGHT_ONLY: u32 = 215;
 pub const BRIDGE_HEIGHT_WITH_BAR: u32 = 300;
 
 // Exact half-scale of XTM.WBSps.ca/src/views/xtm/layout/wbs-layout.ts (3200 x 430 -> 1600 x 215)
-const MX: [f32; 4] = [186.5, 501.0, 1099.0, 1413.5];
-const MYC: f32 = 105.0;
-const MW: f32 = 290.0;
-const MH: f32 = 145.0;
-const PY: f32 = 205.0;
-const R: f32 = 132.5;
+const METER_CENTRES: [f32; 4] = [186.5, 501.0, 1099.0, 1413.5];
+const METER_CENTRE_VERTICAL: f32 = 105.0;
+const WINDOW_WIDTH: f32 = 290.0;
+const WINDOW_HEIGHT: f32 = 145.0;
+const PIVOT_VERTICAL: f32 = 205.0;
+const SCALE_RADIUS: f32 = 132.5;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BridgeTheme {
@@ -30,8 +30,8 @@ pub enum BridgeTheme {
 }
 
 impl BridgeTheme {
-    pub fn parse(s: &str) -> Self {
-        match s {
+    pub fn parse(value: &str) -> Self {
+        match value {
             "wbs_ca" | "vintage" | "ca" => Self::WardBeckCa,
             _ => Self::WardBeckCom,
         }
@@ -42,361 +42,361 @@ impl BridgeTheme {
 struct Rgba(u8, u8, u8, u8);
 
 impl Rgba {
-    const fn rgb(r: u8, g: u8, b: u8) -> Self {
-        Self(r, g, b, 255)
+    const fn opaque(red: u8, green: u8, blue: u8) -> Self {
+        Self(red, green, blue, 255)
     }
-    const fn rgba(r: u8, g: u8, b: u8, a: u8) -> Self {
-        Self(r, g, b, a)
+    const fn rgba(red: u8, green: u8, blue: u8, alpha: u8) -> Self {
+        Self(red, green, blue, alpha)
     }
 }
 
 #[derive(Clone, Copy)]
-struct ClipRect {
-    x0: i32,
-    y0: i32,
-    x1: i32,
-    y1: i32,
+struct ClipRectangle {
+    left: i32,
+    top: i32,
+    right: i32,
+    bottom: i32,
 }
 
 /// BGRA8 framebuffer with fast antialiased 2D vector drawing primitives.
 struct Canvas {
-    w: u32,
-    h: u32,
+    width: u32,
+    height: u32,
     /// BGRA byte order (matches `VIDEO_FORMAT_BGRA`).
-    buf: Vec<u8>,
-    clip: ClipRect,
+    pixels: Vec<u8>,
+    clip: ClipRectangle,
 }
 
 impl Canvas {
-    fn new(w: u32, h: u32) -> Self {
+    fn new(width: u32, height: u32) -> Self {
         Self {
-            w,
-            h,
-            buf: vec![0u8; (w * h * 4) as usize],
-            clip: ClipRect { x0: 0, y0: 0, x1: w as i32, y1: h as i32 },
+            width,
+            height,
+            pixels: vec![0u8; (width * height * 4) as usize],
+            clip: ClipRectangle { left: 0, top: 0, right: width as i32, bottom: height as i32 },
         }
     }
 
-    fn set_clip(&mut self, x0: f32, y0: f32, x1: f32, y1: f32) {
-        self.clip = ClipRect {
-            x0: (x0.floor() as i32).max(0),
-            y0: (y0.floor() as i32).max(0),
-            x1: (x1.ceil() as i32).min(self.w as i32),
-            y1: (y1.ceil() as i32).min(self.h as i32),
+    fn set_clip(&mut self, left: f32, top: f32, right: f32, bottom: f32) {
+        self.clip = ClipRectangle {
+            left: (left.floor() as i32).max(0),
+            top: (top.floor() as i32).max(0),
+            right: (right.ceil() as i32).min(self.width as i32),
+            bottom: (bottom.ceil() as i32).min(self.height as i32),
         };
     }
 
     fn reset_clip(&mut self) {
-        self.clip = ClipRect { x0: 0, y0: 0, x1: self.w as i32, y1: self.h as i32 };
+        self.clip = ClipRectangle { left: 0, top: 0, right: self.width as i32, bottom: self.height as i32 };
     }
 
     #[inline(always)]
-    fn blend_px(&mut self, x: i32, y: i32, color: Rgba, cov: f32) {
-        if x < self.clip.x0 || x >= self.clip.x1 || y < self.clip.y0 || y >= self.clip.y1 {
+    fn blend_pixel(&mut self, column: i32, row: i32, color: Rgba, coverage: f32) {
+        if column < self.clip.left || column >= self.clip.right || row < self.clip.top || row >= self.clip.bottom {
             return;
         }
-        let a = (color.3 as f32 * cov.clamp(0.0, 1.0)) / 255.0;
-        if a <= 0.001 {
+        let alpha = (color.3 as f32 * coverage.clamp(0.0, 1.0)) / 255.0;
+        if alpha <= 0.001 {
             return;
         }
-        let idx = ((y as u32 * self.w + x as u32) * 4) as usize;
-        if a >= 0.999 {
-            self.buf[idx] = color.2;
-            self.buf[idx + 1] = color.1;
-            self.buf[idx + 2] = color.0;
-            self.buf[idx + 3] = 255;
+        let index = ((row as u32 * self.width + column as u32) * 4) as usize;
+        if alpha >= 0.999 {
+            self.pixels[index] = color.2;
+            self.pixels[index + 1] = color.1;
+            self.pixels[index + 2] = color.0;
+            self.pixels[index + 3] = 255;
         } else {
-            let inv = 1.0 - a;
-            self.buf[idx] = (color.2 as f32 * a + self.buf[idx] as f32 * inv + 0.5) as u8;
-            self.buf[idx + 1] = (color.1 as f32 * a + self.buf[idx + 1] as f32 * inv + 0.5) as u8;
-            self.buf[idx + 2] = (color.0 as f32 * a + self.buf[idx + 2] as f32 * inv + 0.5) as u8;
-            let da = self.buf[idx + 3] as f32 / 255.0;
-            let oa = (a + da * inv).min(1.0);
-            self.buf[idx + 3] = (oa * 255.0 + 0.5) as u8;
+            let remainder = 1.0 - alpha;
+            self.pixels[index] = (color.2 as f32 * alpha + self.pixels[index] as f32 * remainder + 0.5) as u8;
+            self.pixels[index + 1] = (color.1 as f32 * alpha + self.pixels[index + 1] as f32 * remainder + 0.5) as u8;
+            self.pixels[index + 2] = (color.0 as f32 * alpha + self.pixels[index + 2] as f32 * remainder + 0.5) as u8;
+            let destination_alpha = self.pixels[index + 3] as f32 / 255.0;
+            let output_alpha = (alpha + destination_alpha * remainder).min(1.0);
+            self.pixels[index + 3] = (output_alpha * 255.0 + 0.5) as u8;
         }
     }
 
-    fn fill_vgrad(&mut self, x: f32, y: f32, w: f32, h: f32, top: Rgba, bot: Rgba) {
-        let x0 = (x.floor() as i32).max(self.clip.x0);
-        let y0 = (y.floor() as i32).max(self.clip.y0);
-        let x1 = ((x + w).ceil() as i32).min(self.clip.x1);
-        let y1 = ((y + h).ceil() as i32).min(self.clip.y1);
-        let inv_h = 1.0 / h.max(1.0);
-        for py in y0..y1 {
-            let t = ((py as f32 + 0.5 - y) * inv_h).clamp(0.0, 1.0);
-            let c = lerp_rgba(top, bot, t);
-            for px in x0..x1 {
-                self.blend_px(px, py, c, 1.0);
+    fn fill_vertical_gradient(&mut self, left: f32, top: f32, width: f32, height: f32, top_colour: Rgba, bottom_colour: Rgba) {
+        let first_column = (left.floor() as i32).max(self.clip.left);
+        let first_row = (top.floor() as i32).max(self.clip.top);
+        let end_column = ((left + width).ceil() as i32).min(self.clip.right);
+        let end_row = ((top + height).ceil() as i32).min(self.clip.bottom);
+        let height_reciprocal = 1.0 / height.max(1.0);
+        for row in first_row..end_row {
+            let fraction = ((row as f32 + 0.5 - top) * height_reciprocal).clamp(0.0, 1.0);
+            let colour = blend_colours(top_colour, bottom_colour, fraction);
+            for column in first_column..end_column {
+                self.blend_pixel(column, row, colour, 1.0);
             }
         }
     }
 
-    fn fill_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, rad: f32, color: Rgba) {
-        let r = rad.min(w * 0.5).min(h * 0.5);
-        let x0 = ((x - 1.0).floor() as i32).max(self.clip.x0);
-        let y0 = ((y - 1.0).floor() as i32).max(self.clip.y0);
-        let x1 = ((x + w + 1.0).ceil() as i32).min(self.clip.x1);
-        let y1 = ((y + h + 1.0).ceil() as i32).min(self.clip.y1);
-        let cx = x + w * 0.5;
-        let cy = y + h * 0.5;
-        let bx = w * 0.5 - r;
-        let by = h * 0.5 - r;
-        for py in y0..y1 {
-            let dy = (py as f32 + 0.5 - cy).abs() - by;
-            for px in x0..x1 {
-                let dx = (px as f32 + 0.5 - cx).abs() - bx;
-                let dist = dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - r;
-                if dist < 0.75 {
-                    let cov = (0.5 - dist).clamp(0.0, 1.0);
-                    self.blend_px(px, py, color, cov);
+    fn fill_rounded_rectangle(&mut self, left: f32, top: f32, width: f32, height: f32, corner_radius: f32, color: Rgba) {
+        let radius = corner_radius.min(width * 0.5).min(height * 0.5);
+        let first_column = ((left - 1.0).floor() as i32).max(self.clip.left);
+        let first_row = ((top - 1.0).floor() as i32).max(self.clip.top);
+        let end_column = ((left + width + 1.0).ceil() as i32).min(self.clip.right);
+        let end_row = ((top + height + 1.0).ceil() as i32).min(self.clip.bottom);
+        let centre_horizontal = left + width * 0.5;
+        let centre_vertical = top + height * 0.5;
+        let straight_half_width = width * 0.5 - radius;
+        let straight_half_height = height * 0.5 - radius;
+        for row in first_row..end_row {
+            let delta_vertical = (row as f32 + 0.5 - centre_vertical).abs() - straight_half_height;
+            for column in first_column..end_column {
+                let delta_horizontal = (column as f32 + 0.5 - centre_horizontal).abs() - straight_half_width;
+                let distance = delta_horizontal.max(0.0).hypot(delta_vertical.max(0.0)) + delta_horizontal.max(delta_vertical).min(0.0) - radius;
+                if distance < 0.75 {
+                    let coverage = (0.5 - distance).clamp(0.0, 1.0);
+                    self.blend_pixel(column, row, color, coverage);
                 }
             }
         }
     }
 
-    fn stroke_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, rad: f32, thickness: f32, color: Rgba) {
-        let r = rad.min(w * 0.5).min(h * 0.5);
+    fn stroke_rounded_rectangle(&mut self, left: f32, top: f32, width: f32, height: f32, corner_radius: f32, thickness: f32, color: Rgba) {
+        let radius = corner_radius.min(width * 0.5).min(height * 0.5);
         let half = thickness * 0.5;
         let pad = half + 1.5;
-        let x0 = ((x - pad).floor() as i32).max(self.clip.x0);
-        let y0 = ((y - pad).floor() as i32).max(self.clip.y0);
-        let x1 = ((x + w + pad).ceil() as i32).min(self.clip.x1);
-        let y1 = ((y + h + pad).ceil() as i32).min(self.clip.y1);
-        let cx = x + w * 0.5;
-        let cy = y + h * 0.5;
-        let bx = w * 0.5 - r;
-        let by = h * 0.5 - r;
-        for py in y0..y1 {
-            let dy = (py as f32 + 0.5 - cy).abs() - by;
-            for px in x0..x1 {
-                let dx = (px as f32 + 0.5 - cx).abs() - bx;
-                let sdf = dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - r;
-                let dist = sdf.abs() - half;
-                if dist < 0.75 {
-                    let cov = (0.5 - dist).clamp(0.0, 1.0);
-                    self.blend_px(px, py, color, cov);
+        let first_column = ((left - pad).floor() as i32).max(self.clip.left);
+        let first_row = ((top - pad).floor() as i32).max(self.clip.top);
+        let end_column = ((left + width + pad).ceil() as i32).min(self.clip.right);
+        let end_row = ((top + height + pad).ceil() as i32).min(self.clip.bottom);
+        let centre_horizontal = left + width * 0.5;
+        let centre_vertical = top + height * 0.5;
+        let straight_half_width = width * 0.5 - radius;
+        let straight_half_height = height * 0.5 - radius;
+        for row in first_row..end_row {
+            let delta_vertical = (row as f32 + 0.5 - centre_vertical).abs() - straight_half_height;
+            for column in first_column..end_column {
+                let delta_horizontal = (column as f32 + 0.5 - centre_horizontal).abs() - straight_half_width;
+                let signed_distance = delta_horizontal.max(0.0).hypot(delta_vertical.max(0.0)) + delta_horizontal.max(delta_vertical).min(0.0) - radius;
+                let distance = signed_distance.abs() - half;
+                if distance < 0.75 {
+                    let coverage = (0.5 - distance).clamp(0.0, 1.0);
+                    self.blend_pixel(column, row, color, coverage);
                 }
             }
         }
     }
 
-    fn fill_circle(&mut self, cx: f32, cy: f32, rad: f32, color: Rgba) {
-        let x0 = ((cx - rad - 1.5).floor() as i32).max(self.clip.x0);
-        let y0 = ((cy - rad - 1.5).floor() as i32).max(self.clip.y0);
-        let x1 = ((cx + rad + 1.5).ceil() as i32).min(self.clip.x1);
-        let y1 = ((cy + rad + 1.5).ceil() as i32).min(self.clip.y1);
-        for py in y0..y1 {
-            let dy = py as f32 + 0.5 - cy;
-            for px in x0..x1 {
-                let dx = px as f32 + 0.5 - cx;
-                let dist = dx.hypot(dy) - rad;
-                if dist < 0.75 {
-                    let cov = (0.5 - dist).clamp(0.0, 1.0);
-                    self.blend_px(px, py, color, cov);
+    fn fill_circle(&mut self, centre_horizontal: f32, centre_vertical: f32, radius: f32, color: Rgba) {
+        let first_column = ((centre_horizontal - radius - 1.5).floor() as i32).max(self.clip.left);
+        let first_row = ((centre_vertical - radius - 1.5).floor() as i32).max(self.clip.top);
+        let end_column = ((centre_horizontal + radius + 1.5).ceil() as i32).min(self.clip.right);
+        let end_row = ((centre_vertical + radius + 1.5).ceil() as i32).min(self.clip.bottom);
+        for row in first_row..end_row {
+            let delta_vertical = row as f32 + 0.5 - centre_vertical;
+            for column in first_column..end_column {
+                let delta_horizontal = column as f32 + 0.5 - centre_horizontal;
+                let distance = delta_horizontal.hypot(delta_vertical) - radius;
+                if distance < 0.75 {
+                    let coverage = (0.5 - distance).clamp(0.0, 1.0);
+                    self.blend_pixel(column, row, color, coverage);
                 }
             }
         }
     }
 
-    fn stroke_circle(&mut self, cx: f32, cy: f32, rad: f32, thickness: f32, color: Rgba) {
+    fn stroke_circle(&mut self, centre_horizontal: f32, centre_vertical: f32, radius: f32, thickness: f32, color: Rgba) {
         let half = thickness * 0.5;
-        let pad = rad + half + 1.5;
-        let x0 = ((cx - pad).floor() as i32).max(self.clip.x0);
-        let y0 = ((cy - pad).floor() as i32).max(self.clip.y0);
-        let x1 = ((cx + pad).ceil() as i32).min(self.clip.x1);
-        let y1 = ((cy + pad).ceil() as i32).min(self.clip.y1);
-        for py in y0..y1 {
-            let dy = py as f32 + 0.5 - cy;
-            for px in x0..x1 {
-                let dx = px as f32 + 0.5 - cx;
-                let dist = (dx.hypot(dy) - rad).abs() - half;
-                if dist < 0.75 {
-                    let cov = (0.5 - dist).clamp(0.0, 1.0);
-                    self.blend_px(px, py, color, cov);
+        let pad = radius + half + 1.5;
+        let first_column = ((centre_horizontal - pad).floor() as i32).max(self.clip.left);
+        let first_row = ((centre_vertical - pad).floor() as i32).max(self.clip.top);
+        let end_column = ((centre_horizontal + pad).ceil() as i32).min(self.clip.right);
+        let end_row = ((centre_vertical + pad).ceil() as i32).min(self.clip.bottom);
+        for row in first_row..end_row {
+            let delta_vertical = row as f32 + 0.5 - centre_vertical;
+            for column in first_column..end_column {
+                let delta_horizontal = column as f32 + 0.5 - centre_horizontal;
+                let distance = (delta_horizontal.hypot(delta_vertical) - radius).abs() - half;
+                if distance < 0.75 {
+                    let coverage = (0.5 - distance).clamp(0.0, 1.0);
+                    self.blend_pixel(column, row, color, coverage);
                 }
             }
         }
     }
 
-    fn fill_radial_rounded_rect(
+    fn fill_radial_rounded_rectangle(
         &mut self,
-        x: f32,
-        y: f32,
-        w: f32,
-        h: f32,
-        rad: f32,
-        gcx: f32,
-        gcy: f32,
-        gr: f32,
+        left: f32,
+        top: f32,
+        width: f32,
+        height: f32,
+        corner_radius: f32,
+        glow_horizontal: f32,
+        glow_vertical: f32,
+        glow_radius: f32,
         stops: &[(f32, Rgba)],
     ) {
-        let r = rad.min(w * 0.5).min(h * 0.5);
-        let x0 = ((x - 1.0).floor() as i32).max(self.clip.x0);
-        let y0 = ((y - 1.0).floor() as i32).max(self.clip.y0);
-        let x1 = ((x + w + 1.0).ceil() as i32).min(self.clip.x1);
-        let y1 = ((y + h + 1.0).ceil() as i32).min(self.clip.y1);
-        let cx = x + w * 0.5;
-        let cy = y + h * 0.5;
-        let bx = w * 0.5 - r;
-        let by = h * 0.5 - r;
-        let inv_gr = 1.0 / gr.max(1.0);
-        for py in y0..y1 {
-            let fy = py as f32 + 0.5;
-            let dy = (fy - cy).abs() - by;
-            let gdy = fy - gcy;
-            for px in x0..x1 {
-                let fx = px as f32 + 0.5;
-                let dx = (fx - cx).abs() - bx;
-                let dist = dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - r;
-                if dist < 0.75 {
-                    let t = ((fx - gcx).hypot(gdy) * inv_gr).clamp(0.0, 1.0);
-                    let c = sample_stops(stops, t);
-                    let cov = (0.5 - dist).clamp(0.0, 1.0);
-                    self.blend_px(px, py, c, cov);
+        let radius = corner_radius.min(width * 0.5).min(height * 0.5);
+        let first_column = ((left - 1.0).floor() as i32).max(self.clip.left);
+        let first_row = ((top - 1.0).floor() as i32).max(self.clip.top);
+        let end_column = ((left + width + 1.0).ceil() as i32).min(self.clip.right);
+        let end_row = ((top + height + 1.0).ceil() as i32).min(self.clip.bottom);
+        let centre_horizontal = left + width * 0.5;
+        let centre_vertical = top + height * 0.5;
+        let straight_half_width = width * 0.5 - radius;
+        let straight_half_height = height * 0.5 - radius;
+        let glow_reciprocal = 1.0 / glow_radius.max(1.0);
+        for row in first_row..end_row {
+            let sample_vertical = row as f32 + 0.5;
+            let delta_vertical = (sample_vertical - centre_vertical).abs() - straight_half_height;
+            let glow_delta_vertical = sample_vertical - glow_vertical;
+            for column in first_column..end_column {
+                let sample_horizontal = column as f32 + 0.5;
+                let delta_horizontal = (sample_horizontal - centre_horizontal).abs() - straight_half_width;
+                let distance = delta_horizontal.max(0.0).hypot(delta_vertical.max(0.0)) + delta_horizontal.max(delta_vertical).min(0.0) - radius;
+                if distance < 0.75 {
+                    let fraction = ((sample_horizontal - glow_horizontal).hypot(glow_delta_vertical) * glow_reciprocal).clamp(0.0, 1.0);
+                    let colour = sample_stops(stops, fraction);
+                    let coverage = (0.5 - distance).clamp(0.0, 1.0);
+                    self.blend_pixel(column, row, colour, coverage);
                 }
             }
         }
     }
 
-    fn fill_radial_circle(&mut self, cx: f32, cy: f32, rad: f32, gcx: f32, gcy: f32, gr: f32, stops: &[(f32, Rgba)]) {
-        let x0 = ((cx - rad - 1.5).floor() as i32).max(self.clip.x0);
-        let y0 = ((cy - rad - 1.5).floor() as i32).max(self.clip.y0);
-        let x1 = ((cx + rad + 1.5).ceil() as i32).min(self.clip.x1);
-        let y1 = ((cy + rad + 1.5).ceil() as i32).min(self.clip.y1);
-        let inv_gr = 1.0 / gr.max(1.0);
-        for py in y0..y1 {
-            let fy = py as f32 + 0.5;
-            let dy = fy - cy;
-            let gdy = fy - gcy;
-            for px in x0..x1 {
-                let fx = px as f32 + 0.5;
-                let dx = fx - cx;
-                let dist = dx.hypot(dy) - rad;
-                if dist < 0.75 {
-                    let t = ((fx - gcx).hypot(gdy) * inv_gr).clamp(0.0, 1.0);
-                    let cov = (0.5 - dist).clamp(0.0, 1.0);
-                    self.blend_px(px, py, sample_stops(stops, t), cov);
+    fn fill_radial_circle(&mut self, centre_horizontal: f32, centre_vertical: f32, radius: f32, glow_horizontal: f32, glow_vertical: f32, glow_radius: f32, stops: &[(f32, Rgba)]) {
+        let first_column = ((centre_horizontal - radius - 1.5).floor() as i32).max(self.clip.left);
+        let first_row = ((centre_vertical - radius - 1.5).floor() as i32).max(self.clip.top);
+        let end_column = ((centre_horizontal + radius + 1.5).ceil() as i32).min(self.clip.right);
+        let end_row = ((centre_vertical + radius + 1.5).ceil() as i32).min(self.clip.bottom);
+        let glow_reciprocal = 1.0 / glow_radius.max(1.0);
+        for row in first_row..end_row {
+            let sample_vertical = row as f32 + 0.5;
+            let delta_vertical = sample_vertical - centre_vertical;
+            let glow_delta_vertical = sample_vertical - glow_vertical;
+            for column in first_column..end_column {
+                let sample_horizontal = column as f32 + 0.5;
+                let delta_horizontal = sample_horizontal - centre_horizontal;
+                let distance = delta_horizontal.hypot(delta_vertical) - radius;
+                if distance < 0.75 {
+                    let fraction = ((sample_horizontal - glow_horizontal).hypot(glow_delta_vertical) * glow_reciprocal).clamp(0.0, 1.0);
+                    let coverage = (0.5 - distance).clamp(0.0, 1.0);
+                    self.blend_pixel(column, row, sample_stops(stops, fraction), coverage);
                 }
             }
         }
     }
 
     /// Antialiased line segment with rounded caps.
-    fn draw_line(&mut self, x0: f32, y0: f32, x1: f32, y1: f32, width: f32, color: Rgba) {
+    fn draw_line(&mut self, start_horizontal: f32, start_vertical: f32, end_horizontal: f32, end_vertical: f32, width: f32, color: Rgba) {
         let half = width * 0.5;
         let pad = half + 1.5;
-        let min_x = (x0.min(x1) - pad).floor() as i32;
-        let max_x = (x0.max(x1) + pad).ceil() as i32;
-        let min_y = (y0.min(y1) - pad).floor() as i32;
-        let max_y = (y0.max(y1) + pad).ceil() as i32;
-        let bx0 = min_x.max(self.clip.x0);
-        let bx1 = max_x.min(self.clip.x1);
-        let by0 = min_y.max(self.clip.y0);
-        let by1 = max_y.min(self.clip.y1);
-        let vx = x1 - x0;
-        let vy = y1 - y0;
-        let len2 = vx * vx + vy * vy;
-        for py in by0..by1 {
-            let fy = py as f32 + 0.5 - y0;
-            for px in bx0..bx1 {
-                let fx = px as f32 + 0.5 - x0;
-                let t = if len2 > 1e-6 { ((fx * vx + fy * vy) / len2).clamp(0.0, 1.0) } else { 0.0 };
-                let dist = (fx - t * vx).hypot(fy - t * vy) - half;
-                if dist < 0.75 {
-                    let cov = (0.5 - dist).clamp(0.0, 1.0);
-                    self.blend_px(px, py, color, cov);
+        let lowest_column = (start_horizontal.min(end_horizontal) - pad).floor() as i32;
+        let highest_column = (start_horizontal.max(end_horizontal) + pad).ceil() as i32;
+        let lowest_row = (start_vertical.min(end_vertical) - pad).floor() as i32;
+        let highest_row = (start_vertical.max(end_vertical) + pad).ceil() as i32;
+        let first_column = lowest_column.max(self.clip.left);
+        let end_column = highest_column.min(self.clip.right);
+        let first_row = lowest_row.max(self.clip.top);
+        let end_row = highest_row.min(self.clip.bottom);
+        let along_horizontal = end_horizontal - start_horizontal;
+        let along_vertical = end_vertical - start_vertical;
+        let length_squared = along_horizontal * along_horizontal + along_vertical * along_vertical;
+        for row in first_row..end_row {
+            let sample_vertical = row as f32 + 0.5 - start_vertical;
+            for column in first_column..end_column {
+                let sample_horizontal = column as f32 + 0.5 - start_horizontal;
+                let fraction = if length_squared > 1e-6 { ((sample_horizontal * along_horizontal + sample_vertical * along_vertical) / length_squared).clamp(0.0, 1.0) } else { 0.0 };
+                let distance = (sample_horizontal - fraction * along_horizontal).hypot(sample_vertical - fraction * along_vertical) - half;
+                if distance < 0.75 {
+                    let coverage = (0.5 - distance).clamp(0.0, 1.0);
+                    self.blend_pixel(column, row, color, coverage);
                 }
             }
         }
     }
 
     /// Antialiased tapered capsule (used for the authentic M405 teardrop/tapered VU needle).
-    fn draw_tapered_line(&mut self, x0: f32, y0: f32, r0: f32, x1: f32, y1: f32, r1: f32, color: Rgba) {
-        let pad = r0.max(r1) + 1.5;
-        let bx0 = ((x0.min(x1) - pad).floor() as i32).max(self.clip.x0);
-        let bx1 = ((x0.max(x1) + pad).ceil() as i32).min(self.clip.x1);
-        let by0 = ((y0.min(y1) - pad).floor() as i32).max(self.clip.y0);
-        let by1 = ((y0.max(y1) + pad).ceil() as i32).min(self.clip.y1);
-        let vx = x1 - x0;
-        let vy = y1 - y0;
-        let len2 = vx * vx + vy * vy;
-        for py in by0..by1 {
-            let fy = py as f32 + 0.5 - y0;
-            for px in bx0..bx1 {
-                let fx = px as f32 + 0.5 - x0;
-                let t = if len2 > 1e-6 { ((fx * vx + fy * vy) / len2).clamp(0.0, 1.0) } else { 0.0 };
-                let rad = r0 + (r1 - r0) * t;
-                let dist = (fx - t * vx).hypot(fy - t * vy) - rad;
-                if dist < 0.75 {
-                    let cov = (0.5 - dist).clamp(0.0, 1.0);
-                    self.blend_px(px, py, color, cov);
+    fn draw_tapered_line(&mut self, start_horizontal: f32, start_vertical: f32, start_radius: f32, end_horizontal: f32, end_vertical: f32, end_radius: f32, color: Rgba) {
+        let pad = start_radius.max(end_radius) + 1.5;
+        let first_column = ((start_horizontal.min(end_horizontal) - pad).floor() as i32).max(self.clip.left);
+        let end_column = ((start_horizontal.max(end_horizontal) + pad).ceil() as i32).min(self.clip.right);
+        let first_row = ((start_vertical.min(end_vertical) - pad).floor() as i32).max(self.clip.top);
+        let end_row = ((start_vertical.max(end_vertical) + pad).ceil() as i32).min(self.clip.bottom);
+        let along_horizontal = end_horizontal - start_horizontal;
+        let along_vertical = end_vertical - start_vertical;
+        let length_squared = along_horizontal * along_horizontal + along_vertical * along_vertical;
+        for row in first_row..end_row {
+            let sample_vertical = row as f32 + 0.5 - start_vertical;
+            for column in first_column..end_column {
+                let sample_horizontal = column as f32 + 0.5 - start_horizontal;
+                let fraction = if length_squared > 1e-6 { ((sample_horizontal * along_horizontal + sample_vertical * along_vertical) / length_squared).clamp(0.0, 1.0) } else { 0.0 };
+                let radius = start_radius + (end_radius - start_radius) * fraction;
+                let distance = (sample_horizontal - fraction * along_horizontal).hypot(sample_vertical - fraction * along_vertical) - radius;
+                if distance < 0.75 {
+                    let coverage = (0.5 - distance).clamp(0.0, 1.0);
+                    self.blend_pixel(column, row, color, coverage);
                 }
             }
         }
     }
 
     /// Antialiased circular arc from `a0_deg` to `a1_deg` (degrees from vertical: 0° = straight up, -45° = left, +45° = right).
-    fn draw_arc(&mut self, cx: f32, cy: f32, radius: f32, a0_deg: f32, a1_deg: f32, width: f32, color: Rgba) {
-        let steps = (((a1_deg - a0_deg).abs() * 1.4).ceil() as usize).max(8);
-        let mut prev = polar(cx, cy, a0_deg, radius);
-        for i in 1..=steps {
-            let t = i as f32 / steps as f32;
-            let cur = polar(cx, cy, a0_deg + (a1_deg - a0_deg) * t, radius);
-            self.draw_line(prev.0, prev.1, cur.0, cur.1, width, color);
-            prev = cur;
+    fn draw_arc(&mut self, centre_horizontal: f32, centre_vertical: f32, radius: f32, from_degrees: f32, to_degrees: f32, width: f32, color: Rgba) {
+        let steps = (((to_degrees - from_degrees).abs() * 1.4).ceil() as usize).max(8);
+        let mut previous = polar(centre_horizontal, centre_vertical, from_degrees, radius);
+        for step in 1..=steps {
+            let fraction = step as f32 / steps as f32;
+            let current = polar(centre_horizontal, centre_vertical, from_degrees + (to_degrees - from_degrees) * fraction, radius);
+            self.draw_line(previous.0, previous.1, current.0, current.1, width, color);
+            previous = current;
         }
     }
 
-    /// Draws clean vector text centered at `(cx, cy)` with optional rotation in degrees.
-    fn draw_text_centered(&mut self, text: &str, cx: f32, cy: f32, height: f32, stroke: f32, color: Rgba, rot_deg: f32) {
-        let char_w = height * 0.58;
+    /// Draws clean vector text centered at (`centre_horizontal`, `centre_vertical`) with optional rotation in degrees.
+    fn draw_text_centered(&mut self, text: &str, centre_horizontal: f32, centre_vertical: f32, height: f32, stroke: f32, color: Rgba, rotation_degrees: f32) {
+        let character_width = height * 0.58;
         let gap = height * 0.16;
         let count = text.chars().count();
         if count == 0 {
             return;
         }
-        let total_w = count as f32 * char_w + (count.saturating_sub(1) as f32) * gap;
-        let rad = rot_deg * PI / 180.0;
-        let (sin_a, cos_a) = rad.sin_cos();
+        let total_width = count as f32 * character_width + (count.saturating_sub(1) as f32) * gap;
+        let radians = rotation_degrees * PI / 180.0;
+        let (sine, cosine) = radians.sin_cos();
 
-        let xform = |lx: f32, ly: f32| -> (f32, f32) {
-            (cx + lx * cos_a - ly * sin_a, cy + lx * sin_a + ly * cos_a)
+        let rotated = |local_horizontal: f32, local_vertical: f32| -> (f32, f32) {
+            (centre_horizontal + local_horizontal * cosine - local_vertical * sine, centre_vertical + local_horizontal * sine + local_vertical * cosine)
         };
 
-        let mut cursor_x = -total_w * 0.5;
-        let top_y = -height * 0.5;
-        for ch in text.chars() {
-            for &(ax, ay, bx, by) in glyph_strokes(ch) {
-                let p0 = xform(cursor_x + ax * char_w, top_y + ay * height);
-                let p1 = xform(cursor_x + bx * char_w, top_y + by * height);
-                self.draw_line(p0.0, p0.1, p1.0, p1.1, stroke, color);
+        let mut cursor_horizontal = -total_width * 0.5;
+        let top = -height * 0.5;
+        for character in text.chars() {
+            for &(from_horizontal, from_vertical, to_horizontal, to_vertical) in glyph_strokes(character) {
+                let start = rotated(cursor_horizontal + from_horizontal * character_width, top + from_vertical * height);
+                let end = rotated(cursor_horizontal + to_horizontal * character_width, top + to_vertical * height);
+                self.draw_line(start.0, start.1, end.0, end.1, stroke, color);
             }
-            cursor_x += char_w + gap;
+            cursor_horizontal += character_width + gap;
         }
     }
 }
 
-fn lerp_rgba(a: Rgba, b: Rgba, t: f32) -> Rgba {
-    let t = t.clamp(0.0, 1.0);
+fn blend_colours(from: Rgba, to: Rgba, fraction: f32) -> Rgba {
+    let fraction = fraction.clamp(0.0, 1.0);
     Rgba(
-        (a.0 as f32 + (b.0 as f32 - a.0 as f32) * t + 0.5) as u8,
-        (a.1 as f32 + (b.1 as f32 - a.1 as f32) * t + 0.5) as u8,
-        (a.2 as f32 + (b.2 as f32 - a.2 as f32) * t + 0.5) as u8,
-        (a.3 as f32 + (b.3 as f32 - a.3 as f32) * t + 0.5) as u8,
+        (from.0 as f32 + (to.0 as f32 - from.0 as f32) * fraction + 0.5) as u8,
+        (from.1 as f32 + (to.1 as f32 - from.1 as f32) * fraction + 0.5) as u8,
+        (from.2 as f32 + (to.2 as f32 - from.2 as f32) * fraction + 0.5) as u8,
+        (from.3 as f32 + (to.3 as f32 - from.3 as f32) * fraction + 0.5) as u8,
     )
 }
 
-fn sample_stops(stops: &[(f32, Rgba)], t: f32) -> Rgba {
+fn sample_stops(stops: &[(f32, Rgba)], fraction: f32) -> Rgba {
     if stops.is_empty() {
-        return Rgba::rgb(0, 0, 0);
+        return Rgba::opaque(0, 0, 0);
     }
-    if t <= stops[0].0 {
+    if fraction <= stops[0].0 {
         return stops[0].1;
     }
-    for w in stops.windows(2) {
-        if t <= w[1].0 {
-            let span = (w[1].0 - w[0].0).max(1e-5);
-            return lerp_rgba(w[0].1, w[1].1, (t - w[0].0) / span);
+    for pair in stops.windows(2) {
+        if fraction <= pair[1].0 {
+            let span = (pair[1].0 - pair[0].0).max(1e-5);
+            return blend_colours(pair[0].1, pair[1].1, (fraction - pair[0].0) / span);
         }
     }
     stops[stops.len() - 1].1
@@ -404,9 +404,9 @@ fn sample_stops(stops: &[(f32, Rgba)], t: f32) -> Rgba {
 
 /// Converts polar angle (degrees from vertical: 0° = straight up, negative = left, positive = right) to canvas (x, y).
 #[inline]
-fn polar(cx: f32, cy: f32, angle_deg: f32, radius: f32) -> (f32, f32) {
-    let rad = angle_deg * PI / 180.0;
-    (cx + radius * rad.sin(), cy - radius * rad.cos())
+fn polar(centre_horizontal: f32, centre_vertical: f32, angle_degrees: f32, radius: f32) -> (f32, f32) {
+    let radians = angle_degrees * PI / 180.0;
+    (centre_horizontal + radius * radians.sin(), centre_vertical - radius * radians.cos())
 }
 
 /// A piece of the meter bridge, so that OBS (Open Broadcaster Software) can place each on its own (user, 2026-12-21:
@@ -463,9 +463,9 @@ impl BridgePiece {
     /// The rectangles (x, y, width, height) of the bridge's frame that make the piece, left to right.
     pub fn rectangles(self, show_bargraph: bool) -> Vec<(u32, u32, u32, u32)> {
         let meters_height = BRIDGE_HEIGHT_ONLY;
-        let meter = |index: usize| (MX[index] as u32 - METER_HALF_WIDTH, 0, METER_HALF_WIDTH * 2, meters_height);
-        let centre_left = MX[1] as u32 + METER_HALF_WIDTH;
-        let centre_right = MX[2] as u32 - METER_HALF_WIDTH;
+        let meter = |index: usize| (METER_CENTRES[index] as u32 - METER_HALF_WIDTH, 0, METER_HALF_WIDTH * 2, meters_height);
+        let centre_left = METER_CENTRES[1] as u32 + METER_HALF_WIDTH;
+        let centre_right = METER_CENTRES[2] as u32 - METER_HALF_WIDTH;
         let full_height = if show_bargraph { BRIDGE_HEIGHT_WITH_BAR } else { BRIDGE_HEIGHT_ONLY };
         match self {
             BridgePiece::Bridge => vec![(0, 0, BRIDGE_WIDTH, full_height)],
@@ -518,7 +518,7 @@ pub struct BridgeRenderer {
     show_bargraph: bool,
     width: u32,
     height: u32,
-    static_bg: Vec<u8>,
+    static_background: Vec<u8>,
     frame: Canvas,
 }
 
@@ -526,10 +526,10 @@ impl BridgeRenderer {
     pub fn new(theme: BridgeTheme, show_bargraph: bool) -> Self {
         let width = BRIDGE_WIDTH;
         let height = if show_bargraph { BRIDGE_HEIGHT_WITH_BAR } else { BRIDGE_HEIGHT_ONLY };
-        let mut bg = Canvas::new(width, height);
-        paint_static_faceplate(&mut bg, theme, show_bargraph);
-        let static_bg = bg.buf.clone();
-        Self { theme, show_bargraph, width, height, static_bg, frame: bg }
+        let mut background = Canvas::new(width, height);
+        paint_static_faceplate(&mut background, theme, show_bargraph);
+        let static_background = background.pixels.clone();
+        Self { theme, show_bargraph, width, height, static_background, frame: background }
     }
 
     pub fn reconfigure(&mut self, theme: BridgeTheme, show_bargraph: bool) {
@@ -547,164 +547,164 @@ impl BridgeRenderer {
     }
 
     /// Renders one complete BGRA8 frame into the internal buffer and returns a slice to it.
-    pub fn render_frame(&mut self, snap: &MeterSnapshot, stream_label: &str) -> &[u8] {
-        self.frame.buf.copy_from_slice(&self.static_bg);
+    pub fn render_frame(&mut self, snapshot: &MeterSnapshot, stream_label: &str) -> &[u8] {
+        self.frame.pixels.copy_from_slice(&self.static_background);
         self.frame.reset_clip();
 
         // 1. Draw the 4 moving analog needles (L VU, L PPM, R VU, R PPM), clipped to each open meter aperture.
-        draw_vu_needle(&mut self.frame, MX[0], snap.vu_angle_l);
-        draw_ppm_needle(&mut self.frame, MX[1], snap.ppm_angle_l);
-        draw_vu_needle(&mut self.frame, MX[2], snap.vu_angle_r);
-        draw_ppm_needle(&mut self.frame, MX[3], snap.ppm_angle_r);
+        draw_vu_needle(&mut self.frame, METER_CENTRES[0], snapshot.vu_angle_l);
+        draw_ppm_needle(&mut self.frame, METER_CENTRES[1], snapshot.ppm_angle_l);
+        draw_vu_needle(&mut self.frame, METER_CENTRES[2], snapshot.vu_angle_r);
+        draw_ppm_needle(&mut self.frame, METER_CENTRES[3], snapshot.ppm_angle_r);
 
         // 2. Center console live indicators.
         match self.theme {
             BridgeTheme::WardBeckCom => {
-                draw_phase_leds(&mut self.frame, snap.correlation, snap.signal_present);
+                draw_phase_leds(&mut self.frame, snapshot.correlation, snapshot.signal_present);
                 draw_vfd_text(&mut self.frame, stream_label);
             }
             BridgeTheme::WardBeckCa => {
-                // DR knob pointer reflects live crest / DR dB (-10 .. +30 mapped at 3.6 deg/dB).
-                let dr_deg = (snap.dr_db * 3.6).clamp(-108.0, 108.0);
-                draw_vintage_dr_pointer(&mut self.frame, 800.0, 88.0, dr_deg);
+                // DR knob pointer reflects live crest / DR decibels (-10 .. +30 mapped at 3.6 degrees for each decibel).
+                let dr_degrees = (snapshot.dr_db * 3.6).clamp(-108.0, 108.0);
+                draw_vintage_dr_pointer(&mut self.frame, 800.0, 88.0, dr_degrees);
             }
         }
 
         // 3. Bottom POD-22 57-segment stereo LED bargraph.
         if self.show_bargraph {
-            draw_pod22_live(&mut self.frame, snap.pod22_bar_l, snap.pod22_bar_r, snap.pod22_peak_l, snap.pod22_peak_r);
+            draw_pod22_live(&mut self.frame, snapshot.pod22_bar_l, snapshot.pod22_bar_r, snapshot.pod22_peak_l, snapshot.pod22_peak_r);
         }
 
-        &self.frame.buf
+        &self.frame.pixels
     }
 }
 
-fn paint_static_faceplate(c: &mut Canvas, theme: BridgeTheme, show_bargraph: bool) {
-    let h = c.h as f32;
-    let w = c.w as f32;
+fn paint_static_faceplate(canvas: &mut Canvas, theme: BridgeTheme, show_bargraph: bool) {
+    let height = canvas.height as f32;
+    let width = canvas.width as f32;
 
     // 1. Main chassis background
     match theme {
         BridgeTheme::WardBeckCom => {
-            c.fill_vgrad(0.0, 0.0, w, BRIDGE_HEIGHT_ONLY as f32, Rgba::rgb(34, 38, 46), Rgba::rgb(20, 23, 29));
-            c.draw_line(0.0, 1.0, w, 1.0, 2.0, Rgba::rgba(255, 255, 255, 24));
-            c.draw_line(0.0, BRIDGE_HEIGHT_ONLY as f32 - 1.5, w, BRIDGE_HEIGHT_ONLY as f32 - 1.5, 2.0, Rgba::rgb(8, 10, 13));
+            canvas.fill_vertical_gradient(0.0, 0.0, width, BRIDGE_HEIGHT_ONLY as f32, Rgba::opaque(34, 38, 46), Rgba::opaque(20, 23, 29));
+            canvas.draw_line(0.0, 1.0, width, 1.0, 2.0, Rgba::rgba(255, 255, 255, 24));
+            canvas.draw_line(0.0, BRIDGE_HEIGHT_ONLY as f32 - 1.5, width, BRIDGE_HEIGHT_ONLY as f32 - 1.5, 2.0, Rgba::opaque(8, 10, 13));
         }
         BridgeTheme::WardBeckCa => {
-            c.fill_vgrad(0.0, 0.0, w, BRIDGE_HEIGHT_ONLY as f32, Rgba::rgb(220, 217, 206), Rgba::rgb(197, 193, 181));
-            c.draw_line(0.0, 1.0, w, 1.0, 2.0, Rgba::rgba(255, 255, 255, 90));
-            c.draw_line(0.0, BRIDGE_HEIGHT_ONLY as f32 - 1.5, w, BRIDGE_HEIGHT_ONLY as f32 - 1.5, 2.5, Rgba::rgb(112, 108, 98));
+            canvas.fill_vertical_gradient(0.0, 0.0, width, BRIDGE_HEIGHT_ONLY as f32, Rgba::opaque(220, 217, 206), Rgba::opaque(197, 193, 181));
+            canvas.draw_line(0.0, 1.0, width, 1.0, 2.0, Rgba::rgba(255, 255, 255, 90));
+            canvas.draw_line(0.0, BRIDGE_HEIGHT_ONLY as f32 - 1.5, width, BRIDGE_HEIGHT_ONLY as f32 - 1.5, 2.5, Rgba::opaque(112, 108, 98));
         }
     }
 
     // 2. Four recessed meter housings (L VU, L PPM, R VU, R PPM)
-    for (idx, &cx) in MX.iter().enumerate() {
-        let is_ppm = idx == 1 || idx == 3;
-        draw_meter_housing(c, cx, is_ppm, theme);
+    for (index, &centre_horizontal) in METER_CENTRES.iter().enumerate() {
+        let is_ppm = index == 1 || index == 3;
+        draw_meter_housing(canvas, centre_horizontal, is_ppm, theme);
     }
 
     // 3. Center console static faceplate
     match theme {
-        BridgeTheme::WardBeckCom => draw_modern_center_static(c),
-        BridgeTheme::WardBeckCa => draw_vintage_center_static(c),
+        BridgeTheme::WardBeckCom => draw_modern_center_static(canvas),
+        BridgeTheme::WardBeckCa => draw_vintage_center_static(canvas),
     }
 
     // 4. Bottom POD-22 bargraph tray & static labels
     if show_bargraph {
-        draw_pod22_static(c, theme, h);
+        draw_pod22_static(canvas, theme, height);
     }
 }
 
-fn draw_meter_housing(c: &mut Canvas, cx: f32, is_ppm: bool, theme: BridgeTheme) {
-    let win_x = cx - MW * 0.5;
-    let win_y = MYC - MH * 0.5;
+fn draw_meter_housing(canvas: &mut Canvas, centre_horizontal: f32, is_ppm: bool, theme: BridgeTheme) {
+    let window_left = centre_horizontal - WINDOW_WIDTH * 0.5;
+    let window_top = METER_CENTRE_VERTICAL - WINDOW_HEIGHT * 0.5;
 
     // Outer molded black meter case (top bezel + lower black chin with zero-adjust screw)
-    let case_x = win_x - 8.0;
-    let case_y = win_y - 16.0;
-    let case_w = MW + 16.0;
-    let case_h = MH + 52.0;
+    let case_left = window_left - 8.0;
+    let case_top = window_top - 16.0;
+    let case_width = WINDOW_WIDTH + 16.0;
+    let case_height = WINDOW_HEIGHT + 52.0;
 
-    c.fill_rounded_rect(case_x + 2.0, case_y + 3.0, case_w, case_h, 7.0, Rgba::rgba(0, 0, 0, 120));
-    c.fill_rounded_rect(case_x, case_y, case_w, case_h, 6.0, Rgba::rgb(18, 20, 24));
-    c.stroke_rounded_rect(case_x, case_y, case_w, case_h, 6.0, 1.5, Rgba::rgb(46, 50, 58));
+    canvas.fill_rounded_rectangle(case_left + 2.0, case_top + 3.0, case_width, case_height, 7.0, Rgba::rgba(0, 0, 0, 120));
+    canvas.fill_rounded_rectangle(case_left, case_top, case_width, case_height, 6.0, Rgba::opaque(18, 20, 24));
+    canvas.stroke_rounded_rectangle(case_left, case_top, case_width, case_height, 6.0, 1.5, Rgba::opaque(46, 50, 58));
 
     // Recessed window lip
-    c.fill_rounded_rect(win_x - 3.0, win_y - 3.0, MW + 6.0, MH + 6.0, 5.0, Rgba::rgb(8, 9, 12));
+    canvas.fill_rounded_rectangle(window_left - 3.0, window_top - 3.0, WINDOW_WIDTH + 6.0, WINDOW_HEIGHT + 6.0, 5.0, Rgba::opaque(8, 9, 12));
 
     // Dial face fill (amber radial lamp for VU, European black radial for PPM)
     if is_ppm {
         let stops = [
-            (0.00, Rgba::rgb(40, 46, 56)),
-            (0.35, Rgba::rgb(24, 28, 34)),
-            (0.75, Rgba::rgb(14, 16, 20)),
-            (1.00, Rgba::rgb(5, 6, 8)),
+            (0.00, Rgba::opaque(40, 46, 56)),
+            (0.35, Rgba::opaque(24, 28, 34)),
+            (0.75, Rgba::opaque(14, 16, 20)),
+            (1.00, Rgba::opaque(5, 6, 8)),
         ];
-        c.fill_radial_rounded_rect(win_x, win_y, MW, MH, 4.0, cx, win_y + MH * 0.38, MW * 0.65, &stops);
+        canvas.fill_radial_rounded_rectangle(window_left, window_top, WINDOW_WIDTH, WINDOW_HEIGHT, 4.0, centre_horizontal, window_top + WINDOW_HEIGHT * 0.38, WINDOW_WIDTH * 0.65, &stops);
     } else if theme == BridgeTheme::WardBeckCa {
         let stops = [
-            (0.00, Rgba::rgb(255, 234, 160)),
-            (0.35, Rgba::rgb(254, 216, 118)),
-            (0.68, Rgba::rgb(245, 173, 43)),
-            (0.90, Rgba::rgb(226, 140, 18)),
-            (1.00, Rgba::rgb(204, 116, 8)),
+            (0.00, Rgba::opaque(255, 234, 160)),
+            (0.35, Rgba::opaque(254, 216, 118)),
+            (0.68, Rgba::opaque(245, 173, 43)),
+            (0.90, Rgba::opaque(226, 140, 18)),
+            (1.00, Rgba::opaque(204, 116, 8)),
         ];
-        c.fill_radial_rounded_rect(win_x, win_y, MW, MH, 4.0, cx, win_y + MH * 0.65, MW * 0.68, &stops);
+        canvas.fill_radial_rounded_rectangle(window_left, window_top, WINDOW_WIDTH, WINDOW_HEIGHT, 4.0, centre_horizontal, window_top + WINDOW_HEIGHT * 0.65, WINDOW_WIDTH * 0.68, &stops);
     } else {
         let stops = [
-            (0.00, Rgba::rgb(255, 246, 204)),
-            (0.18, Rgba::rgb(255, 223, 122)),
-            (0.42, Rgba::rgb(251, 176, 36)),
-            (0.68, Rgba::rgb(234, 122, 8)),
-            (0.90, Rgba::rgb(184, 81, 4)),
-            (1.00, Rgba::rgb(105, 40, 2)),
+            (0.00, Rgba::opaque(255, 246, 204)),
+            (0.18, Rgba::opaque(255, 223, 122)),
+            (0.42, Rgba::opaque(251, 176, 36)),
+            (0.68, Rgba::opaque(234, 122, 8)),
+            (0.90, Rgba::opaque(184, 81, 4)),
+            (1.00, Rgba::opaque(105, 40, 2)),
         ];
-        c.fill_radial_rounded_rect(win_x, win_y, MW, MH, 4.0, cx, win_y + MH * 0.38, MW * 0.62, &stops);
+        canvas.fill_radial_rounded_rectangle(window_left, window_top, WINDOW_WIDTH, WINDOW_HEIGHT, 4.0, centre_horizontal, window_top + WINDOW_HEIGHT * 0.38, WINDOW_WIDTH * 0.62, &stops);
     }
 
     // Subtle top interior bezel shadow inside the meter window
-    c.set_clip(win_x, win_y, win_x + MW, win_y + MH);
-    c.fill_vgrad(win_x, win_y, MW, 10.0, Rgba::rgba(0, 0, 0, 110), Rgba::rgba(0, 0, 0, 0));
+    canvas.set_clip(window_left, window_top, window_left + WINDOW_WIDTH, window_top + WINDOW_HEIGHT);
+    canvas.fill_vertical_gradient(window_left, window_top, WINDOW_WIDTH, 10.0, Rgba::rgba(0, 0, 0, 110), Rgba::rgba(0, 0, 0, 0));
 
     // Scale markings
     if is_ppm {
-        draw_wbs_ppm_scale(c, cx);
+        draw_wbs_ppm_scale(canvas, centre_horizontal);
     } else {
-        draw_wbs_m405_vu_scale(c, cx, win_x, win_y);
+        draw_volume_unit_scale(canvas, centre_horizontal, window_left, window_top);
     }
 
     // Subtle glass rim stroke
-    c.reset_clip();
-    c.stroke_rounded_rect(win_x, win_y, MW, MH, 4.0, 1.5, Rgba::rgba(0, 0, 0, 170));
+    canvas.reset_clip();
+    canvas.stroke_rounded_rectangle(window_left, window_top, WINDOW_WIDTH, WINDOW_HEIGHT, 4.0, 1.5, Rgba::rgba(0, 0, 0, 170));
 
     // Chin bevel line + recessed slotted zero-adjust screw
-    let chin_y = win_y + MH + 7.0;
-    c.draw_line(case_x + 4.0, chin_y, case_x + case_w - 4.0, chin_y, 1.0, Rgba::rgba(255, 255, 255, 16));
-    let screw_y = win_y + MH + 20.0;
-    c.fill_circle(cx, screw_y, 6.5, Rgba::rgb(10, 12, 15));
-    c.stroke_circle(cx, screw_y, 6.0, 1.0, Rgba::rgb(52, 56, 64));
-    c.fill_circle(cx, screw_y, 4.2, Rgba::rgb(26, 29, 34));
-    c.draw_line(cx - 2.8, screw_y + 2.2, cx + 2.8, screw_y - 2.2, 1.3, Rgba::rgb(8, 9, 11));
+    let chin_row = window_top + WINDOW_HEIGHT + 7.0;
+    canvas.draw_line(case_left + 4.0, chin_row, case_left + case_width - 4.0, chin_row, 1.0, Rgba::rgba(255, 255, 255, 16));
+    let screw_row = window_top + WINDOW_HEIGHT + 20.0;
+    canvas.fill_circle(centre_horizontal, screw_row, 6.5, Rgba::opaque(10, 12, 15));
+    canvas.stroke_circle(centre_horizontal, screw_row, 6.0, 1.0, Rgba::opaque(52, 56, 64));
+    canvas.fill_circle(centre_horizontal, screw_row, 4.2, Rgba::opaque(26, 29, 34));
+    canvas.draw_line(centre_horizontal - 2.8, screw_row + 2.2, centre_horizontal + 2.8, screw_row - 2.2, 1.3, Rgba::opaque(8, 9, 11));
 }
 
-fn draw_wbs_m405_vu_scale(c: &mut Canvas, cx: f32, win_x: f32, win_y: f32) {
-    let ink = Rgba::rgb(20, 16, 8);
-    let vu_red = Rgba::rgb(200, 26, 26);
+fn draw_volume_unit_scale(canvas: &mut Canvas, centre_horizontal: f32, window_left: f32, window_top: f32) {
+    let ink = Rgba::opaque(20, 16, 8);
+    let vu_red = Rgba::opaque(200, 26, 26);
 
     // 1. Black arc (-20 .. 0 VU)
-    c.draw_arc(cx, PY, R, vu_angle_deg(vu_frac(-20.0)), vu_angle_deg(vu_frac(0.0)), 2.0, ink);
+    canvas.draw_arc(centre_horizontal, PIVOT_VERTICAL, SCALE_RADIUS, vu_angle_deg(vu_frac(-20.0)), vu_angle_deg(vu_frac(0.0)), 2.0, ink);
     // 2. Red overload bar (0 .. +3 VU)
-    c.draw_arc(cx, PY, R + 1.5, vu_angle_deg(vu_frac(0.0)), vu_angle_deg(vu_frac(3.0)), 5.0, vu_red);
+    canvas.draw_arc(centre_horizontal, PIVOT_VERTICAL, SCALE_RADIUS + 1.5, vu_angle_deg(vu_frac(0.0)), vu_angle_deg(vu_frac(3.0)), 5.0, vu_red);
 
     // 3. Intermediate ticks
     let minors: [f64; 10] = [-15.0, -8.5, -6.0, -4.0, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5];
-    for v in minors {
-        let ang = vu_angle_deg(vu_frac(v));
-        let len = if v.abs() <= 3.0 { 6.0 } else { 7.0 };
-        let col = if v > 0.0 { vu_red } else { ink };
-        let p0 = polar(cx, PY, ang, R);
-        let p1 = polar(cx, PY, ang, R + len);
-        c.draw_line(p0.0, p0.1, p1.0, p1.1, 1.4, col);
+    for value in minors {
+        let angle = vu_angle_deg(vu_frac(value));
+        let length = if value.abs() <= 3.0 { 6.0 } else { 7.0 };
+        let colour = if value > 0.0 { vu_red } else { ink };
+        let start = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS);
+        let end = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS + length);
+        canvas.draw_line(start.0, start.1, end.0, end.1, 1.4, colour);
     }
 
     // 4. Major ticks & numerals
@@ -712,454 +712,454 @@ fn draw_wbs_m405_vu_scale(c: &mut Canvas, cx: f32, win_x: f32, win_y: f32) {
         (-20.0, "-20"), (-10.0, "-10"), (-7.0, "-7"), (-5.0, "-5"), (-3.0, "-3"),
         (-2.0, "-2"), (-1.0, "-1"), (0.0, "0"), (1.0, "+1"), (2.0, "+2"), (3.0, "+3"),
     ];
-    for (v, label) in majors {
-        let ang = vu_angle_deg(vu_frac(v));
-        let col = if v > 0.0 { vu_red } else { ink };
-        let p0 = polar(cx, PY, ang, R);
-        let p1 = polar(cx, PY, ang, R + 12.0);
-        c.draw_line(p0.0, p0.1, p1.0, p1.1, 2.1, col);
-        let pt = polar(cx, PY, ang, R + 24.5);
-        c.draw_text_centered(label, pt.0, pt.1, 10.2, 1.55, col, 0.0);
+    for (value, label) in majors {
+        let angle = vu_angle_deg(vu_frac(value));
+        let colour = if value > 0.0 { vu_red } else { ink };
+        let start = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS);
+        let end = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS + 12.0);
+        canvas.draw_line(start.0, start.1, end.0, end.1, 2.1, colour);
+        let point = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS + 24.5);
+        canvas.draw_text_centered(label, point.0, point.1, 10.2, 1.55, colour, 0.0);
     }
 
     // 5. Modulation percent dots & numerals (20 .. 100)
-    let pcts: [(f64, &str); 5] = [(-14.0, "20"), (-8.0, "40"), (-4.4, "60"), (-1.9, "80"), (0.0, "100")];
-    for (v, label) in pcts {
-        let ang = vu_angle_deg(vu_frac(v));
-        let pd = polar(cx, PY, ang, R - 5.5);
-        c.fill_circle(pd.0, pd.1, 2.0, ink);
-        let pt = polar(cx, PY, ang, R - 17.0);
-        c.draw_text_centered(label, pt.0, pt.1, 8.2, 1.3, ink, 0.0);
+    let percentages: [(f64, &str); 5] = [(-14.0, "20"), (-8.0, "40"), (-4.4, "60"), (-1.9, "80"), (0.0, "100")];
+    for (value, label) in percentages {
+        let angle = vu_angle_deg(vu_frac(value));
+        let dot = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS - 5.5);
+        canvas.fill_circle(dot.0, dot.1, 2.0, ink);
+        let point = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS - 17.0);
+        canvas.draw_text_centered(label, point.0, point.1, 8.2, 1.3, ink, 0.0);
     }
 
     // 6. Tilted "VU" legends (-26° left black, +26° right red)
-    c.draw_text_centered("VU", win_x + 30.0, win_y + 24.0, 12.5, 1.8, ink, -26.0);
-    c.draw_text_centered("VU", win_x + MW - 30.0, win_y + 24.0, 12.5, 1.8, vu_red, 26.0);
+    canvas.draw_text_centered("VU", window_left + 30.0, window_top + 24.0, 12.5, 1.8, ink, -26.0);
+    canvas.draw_text_centered("VU", window_left + WINDOW_WIDTH - 30.0, window_top + 24.0, 12.5, 1.8, vu_red, 26.0);
 
     // 7. WBS cartouche logo
-    draw_wbs_cartouche(c, cx, win_y + MH - 26.0, ink);
+    draw_wbs_cartouche(canvas, centre_horizontal, window_top + WINDOW_HEIGHT - 26.0, ink);
 }
 
-fn draw_wbs_ppm_scale(c: &mut Canvas, cx: f32) {
-    let ink = Rgba::rgb(244, 247, 251);
-    let yellow = Rgba::rgb(250, 204, 21);
-    let dark = Rgba::rgb(20, 21, 23);
+fn draw_wbs_ppm_scale(canvas: &mut Canvas, centre_horizontal: f32) {
+    let ink = Rgba::opaque(244, 247, 251);
+    let yellow = Rgba::opaque(250, 204, 21);
+    let dark = Rgba::opaque(20, 21, 23);
 
-    // 1. Base white arc (-20 .. +6 dB)
-    c.draw_arc(cx, PY, R, wbs_ppm_dial_angle_deg(-20.0), wbs_ppm_dial_angle_deg(6.0), 1.9, ink);
-    // 2. Yellow warning band (0 .. +6 dB)
-    c.draw_arc(cx, PY, R + 4.0, wbs_ppm_dial_angle_deg(0.0), wbs_ppm_dial_angle_deg(6.0), 7.5, yellow);
+    // 1. Base white arc (-20 .. +6 decibels)
+    canvas.draw_arc(centre_horizontal, PIVOT_VERTICAL, SCALE_RADIUS, wbs_ppm_dial_angle_deg(-20.0), wbs_ppm_dial_angle_deg(6.0), 1.9, ink);
+    // 2. Yellow warning band (0 .. +6 decibels)
+    canvas.draw_arc(centre_horizontal, PIVOT_VERTICAL, SCALE_RADIUS + 4.0, wbs_ppm_dial_angle_deg(0.0), wbs_ppm_dial_angle_deg(6.0), 7.5, yellow);
 
-    // 3. Minor ticks (2 dB steps)
+    // 3. Minor ticks (2 decibel steps)
     for dial in [-18.0, -14.0, -10.0, -6.0, -2.0, 2.0] {
-        let ang = wbs_ppm_dial_angle_deg(dial);
-        let col = if dial == 2.0 { dark } else { ink };
-        let p0 = polar(cx, PY, ang, R);
-        let p1 = polar(cx, PY, ang, R + 7.0);
-        c.draw_line(p0.0, p0.1, p1.0, p1.1, 1.4, col);
+        let angle = wbs_ppm_dial_angle_deg(dial);
+        let colour = if dial == 2.0 { dark } else { ink };
+        let start = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS);
+        let end = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS + 7.0);
+        canvas.draw_line(start.0, start.1, end.0, end.1, 1.4, colour);
     }
 
-    // 4. Major ticks & numerals (-20 .. +4 dB)
+    // 4. Major ticks & numerals (-20 .. +4 decibels)
     let majors: [(f64, &str); 7] = [
         (-20.0, "-20"), (-16.0, "-16"), (-12.0, "-12"), (-8.0, "-8"), (-4.0, "-4"), (0.0, "0"), (4.0, "+4"),
     ];
     for (dial, label) in majors {
-        let ang = wbs_ppm_dial_angle_deg(dial);
+        let angle = wbs_ppm_dial_angle_deg(dial);
         if dial == -8.0 {
-            let p0 = polar(cx, PY, ang, R - 7.0);
-            let p1 = polar(cx, PY, ang, R + 12.0);
-            c.draw_line(p0.0, p0.1, p1.0, p1.1, 2.0, ink);
+            let start = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS - 7.0);
+            let end = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS + 12.0);
+            canvas.draw_line(start.0, start.1, end.0, end.1, 2.0, ink);
         } else if dial == 0.0 || dial == 4.0 {
-            let p0 = polar(cx, PY, ang, R);
-            let pm = polar(cx, PY, ang, R + 8.0);
-            let p1 = polar(cx, PY, ang, R + 12.0);
-            c.draw_line(p0.0, p0.1, pm.0, pm.1, 2.0, dark);
-            c.draw_line(pm.0, pm.1, p1.0, p1.1, 2.0, yellow);
+            let start = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS);
+            let middle = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS + 8.0);
+            let end = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS + 12.0);
+            canvas.draw_line(start.0, start.1, middle.0, middle.1, 2.0, dark);
+            canvas.draw_line(middle.0, middle.1, end.0, end.1, 2.0, yellow);
         } else {
-            let p0 = polar(cx, PY, ang, R);
-            let p1 = polar(cx, PY, ang, R + 12.0);
-            c.draw_line(p0.0, p0.1, p1.0, p1.1, 2.0, ink);
+            let start = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS);
+            let end = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS + 12.0);
+            canvas.draw_line(start.0, start.1, end.0, end.1, 2.0, ink);
         }
-        let pt = polar(cx, PY, ang, R + 25.0);
-        let col = if dial >= 0.0 { yellow } else { ink };
-        c.draw_text_centered(label, pt.0, pt.1, 10.5, 1.55, col, 0.0);
+        let point = polar(centre_horizontal, PIVOT_VERTICAL, angle, SCALE_RADIUS + 25.0);
+        let colour = if dial >= 0.0 { yellow } else { ink };
+        canvas.draw_text_centered(label, point.0, point.1, 10.5, 1.55, colour, 0.0);
     }
 
     // +6 end tick
-    let end_ang = wbs_ppm_dial_angle_deg(6.0);
-    let pe0 = polar(cx, PY, end_ang, R);
-    let pe1 = polar(cx, PY, end_ang, R + 8.0);
-    c.draw_line(pe0.0, pe0.1, pe1.0, pe1.1, 2.0, dark);
+    let end_angle = wbs_ppm_dial_angle_deg(6.0);
+    let end_tick_start = polar(centre_horizontal, PIVOT_VERTICAL, end_angle, SCALE_RADIUS);
+    let end_tick_end = polar(centre_horizontal, PIVOT_VERTICAL, end_angle, SCALE_RADIUS + 8.0);
+    canvas.draw_line(end_tick_start.0, end_tick_start.1, end_tick_end.0, end_tick_end.1, 2.0, dark);
 
-    // 5. "R" and "dB" legends under -8
-    let pr = polar(cx, PY, 0.0, R - 17.0);
-    c.draw_text_centered("R", pr.0, pr.1, 9.5, 1.5, ink, 0.0);
-    let pdb = polar(cx, PY, 0.0, R - 30.0);
-    c.draw_text_centered("DB", pdb.0, pdb.1, 8.5, 1.3, ink, 0.0);
+    // 5. "R" and decibel legends under -8
+    let reference_point = polar(centre_horizontal, PIVOT_VERTICAL, 0.0, SCALE_RADIUS - 17.0);
+    canvas.draw_text_centered("R", reference_point.0, reference_point.1, 9.5, 1.5, ink, 0.0);
+    let decibel_point = polar(centre_horizontal, PIVOT_VERTICAL, 0.0, SCALE_RADIUS - 30.0);
+    canvas.draw_text_centered("DB", decibel_point.0, decibel_point.1, 8.5, 1.3, ink, 0.0);
 
     // 6. WBS cartouche logo
-    draw_wbs_cartouche(c, cx, (MYC + MH * 0.5) - 26.0, ink);
+    draw_wbs_cartouche(canvas, centre_horizontal, (METER_CENTRE_VERTICAL + WINDOW_HEIGHT * 0.5) - 26.0, ink);
 }
 
-fn draw_wbs_cartouche(c: &mut Canvas, cx: f32, cy: f32, ink: Rgba) {
-    c.stroke_rounded_rect(cx - 21.0, cy - 7.5, 42.0, 15.0, 4.0, 1.3, ink);
-    c.draw_text_centered("WBS", cx, cy, 8.2, 1.4, ink, 0.0);
+fn draw_wbs_cartouche(canvas: &mut Canvas, centre_horizontal: f32, centre_vertical: f32, ink: Rgba) {
+    canvas.stroke_rounded_rectangle(centre_horizontal - 21.0, centre_vertical - 7.5, 42.0, 15.0, 4.0, 1.3, ink);
+    canvas.draw_text_centered("WBS", centre_horizontal, centre_vertical, 8.2, 1.4, ink, 0.0);
 }
 
-fn draw_vu_needle(c: &mut Canvas, cx: f32, angle_deg: f32) {
-    let win_x = cx - MW * 0.5;
-    let win_y = MYC - MH * 0.5;
-    c.set_clip(win_x, win_y, win_x + MW, win_y + MH);
+fn draw_vu_needle(canvas: &mut Canvas, centre_horizontal: f32, angle_degrees: f32) {
+    let window_left = centre_horizontal - WINDOW_WIDTH * 0.5;
+    let window_top = METER_CENTRE_VERTICAL - WINDOW_HEIGHT * 0.5;
+    canvas.set_clip(window_left, window_top, window_left + WINDOW_WIDTH, window_top + WINDOW_HEIGHT);
 
-    let tip_r = R + 12.0;
-    let bulb_r = R - 1.0;
-    let p_base = polar(cx, PY, angle_deg, 18.0);
-    let p_bulb = polar(cx, PY, angle_deg, bulb_r);
-    let p_tip = polar(cx, PY, angle_deg, tip_r);
+    let tip_radius = SCALE_RADIUS + 12.0;
+    let bulb_radius = SCALE_RADIUS - 1.0;
+    let base = polar(centre_horizontal, PIVOT_VERTICAL, angle_degrees, 18.0);
+    let bulb = polar(centre_horizontal, PIVOT_VERTICAL, angle_degrees, bulb_radius);
+    let tip = polar(centre_horizontal, PIVOT_VERTICAL, angle_degrees, tip_radius);
 
     // Soft drop shadow
-    let sh = Rgba::rgba(0, 0, 0, 78);
-    c.draw_tapered_line(p_base.0 + 2.0, p_base.1 + 2.0, 1.3, p_bulb.0 + 2.0, p_bulb.1 + 2.0, 2.3, sh);
-    c.draw_tapered_line(p_bulb.0 + 2.0, p_bulb.1 + 2.0, 2.3, p_tip.0 + 2.0, p_tip.1 + 2.0, 0.5, sh);
+    let shadow = Rgba::rgba(0, 0, 0, 78);
+    canvas.draw_tapered_line(base.0 + 2.0, base.1 + 2.0, 1.3, bulb.0 + 2.0, bulb.1 + 2.0, 2.3, shadow);
+    canvas.draw_tapered_line(bulb.0 + 2.0, bulb.1 + 2.0, 2.3, tip.0 + 2.0, tip.1 + 2.0, 0.5, shadow);
 
     // Orange M405 VU needle (R244 G144 B44) with slight teardrop tip and specular ridge
-    let orange = Rgba::rgb(244, 144, 44);
-    let edge = Rgba::rgb(175, 86, 16);
-    c.draw_tapered_line(p_base.0, p_base.1, 1.4, p_bulb.0, p_bulb.1, 2.5, edge);
-    c.draw_tapered_line(p_bulb.0, p_bulb.1, 2.5, p_tip.0, p_tip.1, 0.55, edge);
-    c.draw_tapered_line(p_base.0, p_base.1, 0.9, p_bulb.0, p_bulb.1, 1.8, orange);
-    c.draw_tapered_line(p_bulb.0, p_bulb.1, 1.8, p_tip.0, p_tip.1, 0.4, orange);
-    c.draw_line(p_base.0, p_base.1, p_tip.0, p_tip.1, 0.7, Rgba::rgba(255, 255, 255, 110));
+    let orange = Rgba::opaque(244, 144, 44);
+    let edge = Rgba::opaque(175, 86, 16);
+    canvas.draw_tapered_line(base.0, base.1, 1.4, bulb.0, bulb.1, 2.5, edge);
+    canvas.draw_tapered_line(bulb.0, bulb.1, 2.5, tip.0, tip.1, 0.55, edge);
+    canvas.draw_tapered_line(base.0, base.1, 0.9, bulb.0, bulb.1, 1.8, orange);
+    canvas.draw_tapered_line(bulb.0, bulb.1, 1.8, tip.0, tip.1, 0.4, orange);
+    canvas.draw_line(base.0, base.1, tip.0, tip.1, 0.7, Rgba::rgba(255, 255, 255, 110));
 
-    c.reset_clip();
+    canvas.reset_clip();
 }
 
-fn draw_ppm_needle(c: &mut Canvas, cx: f32, angle_deg: f32) {
-    let win_x = cx - MW * 0.5;
-    let win_y = MYC - MH * 0.5;
-    c.set_clip(win_x, win_y, win_x + MW, win_y + MH);
+fn draw_ppm_needle(canvas: &mut Canvas, centre_horizontal: f32, angle_degrees: f32) {
+    let window_left = centre_horizontal - WINDOW_WIDTH * 0.5;
+    let window_top = METER_CENTRE_VERTICAL - WINDOW_HEIGHT * 0.5;
+    canvas.set_clip(window_left, window_top, window_left + WINDOW_WIDTH, window_top + WINDOW_HEIGHT);
 
-    let p_base = polar(cx, PY, angle_deg, 18.0);
-    let p_tip = polar(cx, PY, angle_deg, R + 13.5);
-    let orange = Rgba::rgb(244, 144, 44);
+    let base = polar(centre_horizontal, PIVOT_VERTICAL, angle_degrees, 18.0);
+    let tip = polar(centre_horizontal, PIVOT_VERTICAL, angle_degrees, SCALE_RADIUS + 13.5);
+    let orange = Rgba::opaque(244, 144, 44);
 
     // Warm translucent halo + crisp glowing orange PPM pointer
-    c.draw_line(p_base.0, p_base.1, p_tip.0, p_tip.1, 5.0, Rgba::rgba(244, 144, 44, 65));
-    c.draw_line(p_base.0, p_base.1, p_tip.0, p_tip.1, 1.8, orange);
-    c.draw_line(p_base.0, p_base.1, p_tip.0, p_tip.1, 0.6, Rgba::rgba(255, 232, 195, 140));
+    canvas.draw_line(base.0, base.1, tip.0, tip.1, 5.0, Rgba::rgba(244, 144, 44, 65));
+    canvas.draw_line(base.0, base.1, tip.0, tip.1, 1.8, orange);
+    canvas.draw_line(base.0, base.1, tip.0, tip.1, 0.6, Rgba::rgba(255, 232, 195, 140));
 
-    c.reset_clip();
+    canvas.reset_clip();
 }
 
-fn draw_modern_center_static(c: &mut Canvas) {
+fn draw_modern_center_static(canvas: &mut Canvas) {
     // Phase row legends (0° and 180° at y=21)
-    let muted = Rgba::rgb(148, 163, 184);
-    c.draw_text_centered("0", 695.0, 21.0, 8.5, 1.3, muted, 0.0);
-    c.draw_text_centered("180", 906.0, 21.0, 8.5, 1.3, muted, 0.0);
+    let muted = Rgba::opaque(148, 163, 184);
+    canvas.draw_text_centered("0", 695.0, 21.0, 8.5, 1.3, muted, 0.0);
+    canvas.draw_text_centered("180", 906.0, 21.0, 8.5, 1.3, muted, 0.0);
 
     // Signature Ward-Beck solid green center plate (#15803d)
-    c.fill_rounded_rect(677.5, 35.0, 245.0, 172.0, 6.0, Rgba::rgb(21, 128, 61));
-    c.stroke_rounded_rect(677.5, 35.0, 245.0, 172.0, 6.0, 1.4, Rgba::rgb(15, 92, 44));
+    canvas.fill_rounded_rectangle(677.5, 35.0, 245.0, 172.0, 6.0, Rgba::opaque(21, 128, 61));
+    canvas.stroke_rounded_rectangle(677.5, 35.0, 245.0, 172.0, 6.0, 1.4, Rgba::opaque(15, 92, 44));
 
     // Recessed VFD display window
-    c.fill_rounded_rect(690.0, 42.0, 220.0, 49.0, 4.0, Rgba::rgb(4, 6, 5));
-    c.stroke_rounded_rect(690.0, 42.0, 220.0, 49.0, 4.0, 1.4, Rgba::rgb(5, 46, 22));
+    canvas.fill_rounded_rectangle(690.0, 42.0, 220.0, 49.0, 4.0, Rgba::opaque(4, 6, 5));
+    canvas.stroke_rounded_rectangle(690.0, 42.0, 220.0, 49.0, 4.0, 1.4, Rgba::opaque(5, 46, 22));
 
     // 4 front-panel engraved keys (MODE, SOURCE, DOWN, UP)
     let keys = [(692.5, "MODE"), (749.5, "SRC"), (806.5, "DOWN"), (863.5, "UP")];
-    for (kx, label) in keys {
-        c.fill_rounded_rect(kx, 112.0, 47.0, 67.0, 3.5, Rgba::rgb(17, 21, 26));
-        c.stroke_rounded_rect(kx, 112.0, 47.0, 67.0, 3.5, 1.2, Rgba::rgb(55, 65, 81));
-        c.fill_vgrad(kx + 2.0, 114.0, 43.0, 24.0, Rgba::rgba(255, 255, 255, 18), Rgba::rgba(255, 255, 255, 0));
-        c.draw_text_centered(label, kx + 23.5, 104.5, 7.5, 1.2, Rgba::rgb(226, 232, 240), 0.0);
+    for (key_left, label) in keys {
+        canvas.fill_rounded_rectangle(key_left, 112.0, 47.0, 67.0, 3.5, Rgba::opaque(17, 21, 26));
+        canvas.stroke_rounded_rectangle(key_left, 112.0, 47.0, 67.0, 3.5, 1.2, Rgba::opaque(55, 65, 81));
+        canvas.fill_vertical_gradient(key_left + 2.0, 114.0, 43.0, 24.0, Rgba::rgba(255, 255, 255, 18), Rgba::rgba(255, 255, 255, 0));
+        canvas.draw_text_centered(label, key_left + 23.5, 104.5, 7.5, 1.2, Rgba::opaque(226, 232, 240), 0.0);
         // Subtle green LED bar on key face
-        c.fill_rounded_rect(kx + 14.0, 123.0, 19.0, 3.5, 1.5, Rgba::rgb(20, 60, 34));
+        canvas.fill_rounded_rectangle(key_left + 14.0, 123.0, 19.0, 3.5, 1.5, Rgba::opaque(20, 60, 34));
     }
 
     // Small Ward-Beck Systems branding under the keys
-    c.draw_text_centered("WARD-BECK  XTM-4", 800.0, 194.0, 8.0, 1.2, Rgba::rgb(220, 252, 231), 0.0);
+    canvas.draw_text_centered("WARD-BECK  XTM-4", 800.0, 194.0, 8.0, 1.2, Rgba::opaque(220, 252, 231), 0.0);
 }
 
-fn draw_phase_leds(c: &mut Canvas, correlation: f32, signal_present: bool) {
-    // 8 phase LEDs: index 0 = 0° (corr +1.0, green) .. index 7 = 180° (corr -1.0, red)
-    let active_idx: Option<usize> = if signal_present {
-        let norm = ((1.0 - correlation.clamp(-1.0, 1.0)) * 0.5 * 7.0).round() as usize;
-        Some(norm.min(7))
+fn draw_phase_leds(canvas: &mut Canvas, correlation: f32, signal_present: bool) {
+    // 8 phase LEDs: index 0 = 0° (correlation +1.0, green) .. index 7 = 180° (correlation -1.0, red)
+    let active_index: Option<usize> = if signal_present {
+        let nearest = ((1.0 - correlation.clamp(-1.0, 1.0)) * 0.5 * 7.0).round() as usize;
+        Some(nearest.min(7))
     } else {
         None
     };
 
-    for i in 0..8 {
-        let lx = 719.0 + i as f32 * 23.0;
-        let ly = 21.0;
-        let lit = active_idx == Some(i);
-        let (on_col, off_col) = if i <= 2 {
-            (Rgba::rgb(34, 197, 94), Rgba::rgb(14, 42, 24))
-        } else if i <= 4 {
-            (Rgba::rgb(250, 204, 21), Rgba::rgb(52, 42, 12))
+    for index in 0..8 {
+        let lamp_horizontal = 719.0 + index as f32 * 23.0;
+        let lamp_vertical = 21.0;
+        let lit = active_index == Some(index);
+        let (on_colour, off_colour) = if index <= 2 {
+            (Rgba::opaque(34, 197, 94), Rgba::opaque(14, 42, 24))
+        } else if index <= 4 {
+            (Rgba::opaque(250, 204, 21), Rgba::opaque(52, 42, 12))
         } else {
-            (Rgba::rgb(239, 68, 68), Rgba::rgb(56, 16, 16))
+            (Rgba::opaque(239, 68, 68), Rgba::opaque(56, 16, 16))
         };
-        c.fill_circle(lx, ly, 5.2, Rgba::rgb(10, 12, 15));
+        canvas.fill_circle(lamp_horizontal, lamp_vertical, 5.2, Rgba::opaque(10, 12, 15));
         if lit {
-            c.fill_circle(lx, ly, 7.5, Rgba::rgba(on_col.0, on_col.1, on_col.2, 70));
-            c.fill_circle(lx, ly, 4.0, on_col);
-            c.fill_circle(lx - 1.0, ly - 1.0, 1.4, Rgba::rgba(255, 255, 255, 180));
+            canvas.fill_circle(lamp_horizontal, lamp_vertical, 7.5, Rgba::rgba(on_colour.0, on_colour.1, on_colour.2, 70));
+            canvas.fill_circle(lamp_horizontal, lamp_vertical, 4.0, on_colour);
+            canvas.fill_circle(lamp_horizontal - 1.0, lamp_vertical - 1.0, 1.4, Rgba::rgba(255, 255, 255, 180));
         } else {
-            c.fill_circle(lx, ly, 4.0, off_col);
+            canvas.fill_circle(lamp_horizontal, lamp_vertical, 4.0, off_colour);
         }
     }
 }
 
-fn draw_vfd_text(c: &mut Canvas, label: &str) {
+fn draw_vfd_text(canvas: &mut Canvas, label: &str) {
     // 8-character 5x7 dot-matrix Vacuum Fluorescent Display inside x=690..910, y=42..91
     let clean: String = label
         .to_uppercase()
         .chars()
-        .filter(|ch| ch.is_ascii_alphanumeric() || matches!(ch, ' ' | '-' | '_' | '.' | '+' | '/' | ':'))
+        .filter(|character| character.is_ascii_alphanumeric() || matches!(character, ' ' | '-' | '_' | '.' | '+' | '/' | ':'))
         .take(8)
         .collect();
     let padded = format!("{clean:^8}");
     let dot_pitch = 4.1;
     let char_step = 25.0;
-    let start_x = 702.0;
-    let start_y = 52.0;
-    let on_dot = Rgba::rgb(52, 245, 197);
+    let start_horizontal = 702.0;
+    let start_vertical = 52.0;
+    let on_dot = Rgba::opaque(52, 245, 197);
     let glow_dot = Rgba::rgba(52, 245, 197, 65);
-    let off_dot = Rgba::rgb(10, 28, 22);
+    let off_dot = Rgba::opaque(10, 28, 22);
 
-    for (ci, ch) in padded.chars().take(8).enumerate() {
-        let bits = font5x7(ch);
-        let ox = start_x + ci as f32 * char_step;
-        for (row, &mask) in bits.iter().enumerate() {
-            let py = start_y + row as f32 * dot_pitch;
-            for col in 0..5 {
-                let px = ox + col as f32 * dot_pitch;
-                let lit = (mask & (1 << (4 - col))) != 0;
+    for (position, character) in padded.chars().take(8).enumerate() {
+        let rows = dot_matrix_rows(character);
+        let origin = start_horizontal + position as f32 * char_step;
+        for (row, &mask) in rows.iter().enumerate() {
+            let dot_row = start_vertical + row as f32 * dot_pitch;
+            for column in 0..5 {
+                let dot_column = origin + column as f32 * dot_pitch;
+                let lit = (mask & (1 << (4 - column))) != 0;
                 if lit {
-                    c.fill_circle(px, py, 2.7, glow_dot);
-                    c.fill_circle(px, py, 1.45, on_dot);
+                    canvas.fill_circle(dot_column, dot_row, 2.7, glow_dot);
+                    canvas.fill_circle(dot_column, dot_row, 1.45, on_dot);
                 } else {
-                    c.fill_circle(px, py, 1.1, off_dot);
+                    canvas.fill_circle(dot_column, dot_row, 1.1, off_dot);
                 }
             }
         }
     }
 }
 
-fn draw_vintage_center_static(c: &mut Canvas) {
-    let cx = 800.0;
-    let cy = 88.0;
-    let ink = Rgba::rgb(42, 43, 42);
+fn draw_vintage_center_static(canvas: &mut Canvas) {
+    let centre_horizontal = 800.0;
+    let centre_vertical = 88.0;
+    let ink = Rgba::opaque(42, 43, 42);
 
     // DR dial markings & scale ticks
-    c.draw_text_centered("DR", cx, cy - 73.0, 9.5, 1.5, ink, 0.0);
-    c.draw_text_centered("- 0 +", cx, cy - 62.0, 7.5, 1.2, ink, 0.0);
+    canvas.draw_text_centered("DR", centre_horizontal, centre_vertical - 73.0, 9.5, 1.5, ink, 0.0);
+    canvas.draw_text_centered("- 0 +", centre_horizontal, centre_vertical - 62.0, 7.5, 1.2, ink, 0.0);
 
-    for (deg, lbl) in [
+    for (degrees, label) in [
         (-180.0, "50"), (-144.0, "40"), (-108.0, "30"), (-72.0, "20"), (-36.0, "10"),
         (0.0, ""), (36.0, "10"), (72.0, "20"), (108.0, "30"),
     ] {
-        let p0 = polar(cx, cy, deg, 46.0);
-        let p1 = polar(cx, cy, deg, 58.0);
-        c.draw_line(p0.0, p0.1, p1.0, p1.1, 1.4, ink);
-        if !lbl.is_empty() {
-            let pt = polar(cx, cy, deg, 66.0);
-            c.draw_text_centered(lbl, pt.0, pt.1, 7.2, 1.1, ink, 0.0);
+        let start = polar(centre_horizontal, centre_vertical, degrees, 46.0);
+        let end = polar(centre_horizontal, centre_vertical, degrees, 58.0);
+        canvas.draw_line(start.0, start.1, end.0, end.1, 1.4, ink);
+        if !label.is_empty() {
+            let point = polar(centre_horizontal, centre_vertical, degrees, 66.0);
+            canvas.draw_text_centered(label, point.0, point.1, 7.2, 1.1, ink, 0.0);
         }
     }
-    // Subdivision dots every 7.2 deg
+    // Subdivision dots every 7.2 degrees
     for step in -24..=15 {
         if step % 5 == 0 {
             continue;
         }
-        let pd = polar(cx, cy, step as f32 * 7.2, 52.0);
-        c.fill_circle(pd.0, pd.1, 1.1, ink);
+        let dot = polar(centre_horizontal, centre_vertical, step as f32 * 7.2, 52.0);
+        canvas.fill_circle(dot.0, dot.1, 1.1, ink);
     }
 
     // Black Bakelite skirted instrument knob
     let skirt_stops = [
-        (0.0, Rgba::rgb(46, 50, 56)),
-        (0.65, Rgba::rgb(20, 22, 26)),
-        (1.0, Rgba::rgb(8, 9, 11)),
+        (0.0, Rgba::opaque(46, 50, 56)),
+        (0.65, Rgba::opaque(20, 22, 26)),
+        (1.0, Rgba::opaque(8, 9, 11)),
     ];
-    c.fill_circle(cx + 2.0, cy + 3.0, 48.0, Rgba::rgba(0, 0, 0, 95));
-    c.fill_radial_circle(cx, cy, 48.0, cx - 12.0, cy - 14.0, 56.0, &skirt_stops);
-    c.stroke_circle(cx, cy, 48.0, 1.2, Rgba::rgb(12, 14, 17));
+    canvas.fill_circle(centre_horizontal + 2.0, centre_vertical + 3.0, 48.0, Rgba::rgba(0, 0, 0, 95));
+    canvas.fill_radial_circle(centre_horizontal, centre_vertical, 48.0, centre_horizontal - 12.0, centre_vertical - 14.0, 56.0, &skirt_stops);
+    canvas.stroke_circle(centre_horizontal, centre_vertical, 48.0, 1.2, Rgba::opaque(12, 14, 17));
     // Fluted barrel & glossy cap
     let cap_stops = [
-        (0.0, Rgba::rgb(64, 68, 76)),
-        (0.55, Rgba::rgb(28, 30, 35)),
-        (1.0, Rgba::rgb(11, 12, 15)),
+        (0.0, Rgba::opaque(64, 68, 76)),
+        (0.55, Rgba::opaque(28, 30, 35)),
+        (1.0, Rgba::opaque(11, 12, 15)),
     ];
-    c.fill_radial_circle(cx, cy, 31.0, cx - 8.0, cy - 10.0, 38.0, &cap_stops);
-    c.stroke_circle(cx, cy, 31.0, 1.0, Rgba::rgb(78, 84, 94));
-    c.fill_radial_circle(cx, cy, 24.0, cx - 6.0, cy - 7.0, 30.0, &cap_stops);
+    canvas.fill_radial_circle(centre_horizontal, centre_vertical, 31.0, centre_horizontal - 8.0, centre_vertical - 10.0, 38.0, &cap_stops);
+    canvas.stroke_circle(centre_horizontal, centre_vertical, 31.0, 1.0, Rgba::opaque(78, 84, 94));
+    canvas.fill_radial_circle(centre_horizontal, centre_vertical, 24.0, centre_horizontal - 6.0, centre_vertical - 7.0, 30.0, &cap_stops);
 
-    // AC jewel pilot lamp (at cx=892, cy=90)
-    let lx = 892.0;
-    let ly = 90.0;
-    c.fill_circle(lx, ly, 12.0, Rgba::rgba(245, 158, 11, 75));
-    c.fill_circle(lx - 1.5, ly, 10.0, Rgba::rgb(160, 166, 174));
-    c.stroke_circle(lx - 1.5, ly, 10.0, 1.0, Rgba::rgb(70, 74, 82));
+    // AC jewel pilot lamp (at centre_horizontal=892, centre_vertical=90)
+    let lamp_horizontal = 892.0;
+    let lamp_vertical = 90.0;
+    canvas.fill_circle(lamp_horizontal, lamp_vertical, 12.0, Rgba::rgba(245, 158, 11, 75));
+    canvas.fill_circle(lamp_horizontal - 1.5, lamp_vertical, 10.0, Rgba::opaque(160, 166, 174));
+    canvas.stroke_circle(lamp_horizontal - 1.5, lamp_vertical, 10.0, 1.0, Rgba::opaque(70, 74, 82));
     let lens_stops = [
-        (0.0, Rgba::rgb(255, 252, 224)),
-        (0.45, Rgba::rgb(251, 191, 36)),
-        (1.0, Rgba::rgb(180, 83, 9)),
+        (0.0, Rgba::opaque(255, 252, 224)),
+        (0.45, Rgba::opaque(251, 191, 36)),
+        (1.0, Rgba::opaque(180, 83, 9)),
     ];
-    c.fill_radial_circle(lx + 1.5, ly + 1.0, 7.0, lx, ly - 1.0, 8.5, &lens_stops);
-    c.draw_text_centered("AC", lx, ly + 20.0, 7.5, 1.2, ink, 0.0);
+    canvas.fill_radial_circle(lamp_horizontal + 1.5, lamp_vertical + 1.0, 7.0, lamp_horizontal, lamp_vertical - 1.0, 8.5, &lens_stops);
+    canvas.draw_text_centered("AC", lamp_horizontal, lamp_vertical + 20.0, 7.5, 1.2, ink, 0.0);
 
     // INPUT SELECTOR header + 4-gang wink switch cluster
-    c.draw_line(702.0, 169.0, 754.0, 169.0, 1.0, Rgba::rgb(138, 134, 120));
-    c.draw_text_centered("INPUT SELECTOR", 800.0, 169.0, 6.5, 1.0, ink, 0.0);
-    c.draw_line(846.0, 169.0, 898.0, 169.0, 1.0, Rgba::rgb(138, 134, 120));
+    canvas.draw_line(702.0, 169.0, 754.0, 169.0, 1.0, Rgba::opaque(138, 134, 120));
+    canvas.draw_text_centered("INPUT SELECTOR", 800.0, 169.0, 6.5, 1.0, ink, 0.0);
+    canvas.draw_line(846.0, 169.0, 898.0, 169.0, 1.0, Rgba::opaque(138, 134, 120));
 
-    let sx0 = 722.0;
-    let sy = 180.0;
-    let sw = 39.0;
-    let sh = 20.0;
-    c.fill_rounded_rect(sx0 - 2.0, sy - 2.0, sw * 4.0 + 4.0, sh + 4.0, 3.0, Rgba::rgb(12, 14, 17));
-    for i in 0..4 {
-        let bx = sx0 + i as f32 * sw;
-        let active = i == 0;
-        let fill = if active { Rgba::rgb(22, 163, 74) } else { Rgba::rgb(42, 48, 58) };
-        c.fill_rounded_rect(bx + 0.8, sy + 0.8, sw - 1.6, sh - 1.6, 2.0, fill);
-        let txt_col = if active { Rgba::rgb(255, 255, 255) } else { Rgba::rgb(148, 163, 184) };
-        let num = ["1", "2", "3", "4"][i];
-        c.draw_text_centered(num, bx + sw * 0.5, sy + sh * 0.5, 9.0, 1.5, txt_col, 0.0);
+    let switches_left = 722.0;
+    let switches_top = 180.0;
+    let switch_width = 39.0;
+    let switch_height = 20.0;
+    canvas.fill_rounded_rectangle(switches_left - 2.0, switches_top - 2.0, switch_width * 4.0 + 4.0, switch_height + 4.0, 3.0, Rgba::opaque(12, 14, 17));
+    for index in 0..4 {
+        let switch_left = switches_left + index as f32 * switch_width;
+        let active = index == 0;
+        let fill = if active { Rgba::opaque(22, 163, 74) } else { Rgba::opaque(42, 48, 58) };
+        canvas.fill_rounded_rectangle(switch_left + 0.8, switches_top + 0.8, switch_width - 1.6, switch_height - 1.6, 2.0, fill);
+        let text_colour = if active { Rgba::opaque(255, 255, 255) } else { Rgba::opaque(148, 163, 184) };
+        let number = ["1", "2", "3", "4"][index];
+        canvas.draw_text_centered(number, switch_left + switch_width * 0.5, switches_top + switch_height * 0.5, 9.0, 1.5, text_colour, 0.0);
     }
 }
 
-fn draw_vintage_dr_pointer(c: &mut Canvas, cx: f32, cy: f32, deg: f32) {
-    let p_in = polar(cx, cy, deg, 3.0);
-    let p_mid = polar(cx, cy, deg, 34.0);
-    let p_tip = polar(cx, cy, deg, 46.0);
-    c.draw_line(p_in.0, p_in.1, p_mid.0, p_mid.1, 2.4, Rgba::rgb(242, 240, 234));
-    c.draw_tapered_line(p_mid.0, p_mid.1, 4.5, p_tip.0, p_tip.1, 0.8, Rgba::rgb(236, 234, 226));
+fn draw_vintage_dr_pointer(canvas: &mut Canvas, centre_horizontal: f32, centre_vertical: f32, degrees: f32) {
+    let inner = polar(centre_horizontal, centre_vertical, degrees, 3.0);
+    let middle = polar(centre_horizontal, centre_vertical, degrees, 34.0);
+    let tip = polar(centre_horizontal, centre_vertical, degrees, 46.0);
+    canvas.draw_line(inner.0, inner.1, middle.0, middle.1, 2.4, Rgba::opaque(242, 240, 234));
+    canvas.draw_tapered_line(middle.0, middle.1, 4.5, tip.0, tip.1, 0.8, Rgba::opaque(236, 234, 226));
 }
 
 fn pod22_led_color(index: usize) -> Rgba {
     // Matches POD22.WBSps.ca/web/pod22/colors.ts (position = index as i32 - 8, highest = 48)
-    let pos = index as i32 - 8;
-    if pos == 48 {
-        Rgba::rgb(220, 38, 38)   // PK overload deep red
-    } else if pos >= 40 {
-        Rgba::rgb(239, 68, 68)   // DISTORTION RANGE (+15..+22)
-    } else if pos == 25 {
-        Rgba::rgb(239, 68, 68)   // 0 VU red
-    } else if pos == 24 || pos == 26 {
-        Rgba::rgb(250, 204, 21)  // -1 / +1 yellow
-    } else if pos < 0 {
-        Rgba::rgb(16, 185, 129)  // INFINITE SILENCE emerald
-    } else if pos <= 18 {
-        Rgba::rgb(34, 197, 94)   // VU green (-42..-7)
-    } else if pos <= 23 {
-        Rgba::rgb(245, 158, 11)  // Caution amber (-6..-2)
-    } else if pos <= 33 {
-        Rgba::rgb(249, 115, 22)  // Peak orange (+2..+8)
+    let position = index as i32 - 8;
+    if position == 48 {
+        Rgba::opaque(220, 38, 38)   // peak overload deep red
+    } else if position >= 40 {
+        Rgba::opaque(239, 68, 68)   // DISTORTION RANGE (+15..+22)
+    } else if position == 25 {
+        Rgba::opaque(239, 68, 68)   // 0 VU red
+    } else if position == 24 || position == 26 {
+        Rgba::opaque(250, 204, 21)  // -1 / +1 yellow
+    } else if position < 0 {
+        Rgba::opaque(16, 185, 129)  // INFINITE SILENCE emerald
+    } else if position <= 18 {
+        Rgba::opaque(34, 197, 94)   // VU green (-42..-7)
+    } else if position <= 23 {
+        Rgba::opaque(245, 158, 11)  // Caution amber (-6..-2)
+    } else if position <= 33 {
+        Rgba::opaque(249, 115, 22)  // Peak orange (+2..+8)
     } else {
-        Rgba::rgb(239, 68, 68)   // Peak red (+9..+14)
+        Rgba::opaque(239, 68, 68)   // Peak red (+9..+14)
     }
 }
 
-fn pod22_seg_rect(index: usize, row: usize) -> (f32, f32, f32, f32) {
-    let margin_x = 34.0;
-    let usable_w = BRIDGE_WIDTH as f32 - margin_x * 2.0;
-    let pitch = usable_w / 57.0;
-    let x = margin_x + index as f32 * pitch + 2.0;
-    let w = (pitch - 4.5).max(8.0);
-    let y = if row == 0 { 223.0 } else { 262.0 };
-    let h = 22.0;
-    (x, y, w, h)
+fn pod22_segment_rectangle(index: usize, row: usize) -> (f32, f32, f32, f32) {
+    let margin = 34.0;
+    let usable_width = BRIDGE_WIDTH as f32 - margin * 2.0;
+    let pitch = usable_width / 57.0;
+    let left = margin + index as f32 * pitch + 2.0;
+    let width = (pitch - 4.5).max(8.0);
+    let top = if row == 0 { 223.0 } else { 262.0 };
+    let height = 22.0;
+    (left, top, width, height)
 }
 
-fn draw_pod22_static(c: &mut Canvas, theme: BridgeTheme, total_h: f32) {
-    let top_y = BRIDGE_HEIGHT_ONLY as f32;
-    let bar_h = total_h - top_y;
-    let (bg_top, bg_bot, label_ink) = match theme {
-        BridgeTheme::WardBeckCom => (Rgba::rgb(16, 19, 24), Rgba::rgb(11, 13, 17), Rgba::rgb(160, 174, 192)),
-        BridgeTheme::WardBeckCa => (Rgba::rgb(214, 210, 198), Rgba::rgb(198, 194, 182), Rgba::rgb(46, 48, 52)),
+fn draw_pod22_static(canvas: &mut Canvas, theme: BridgeTheme, total_height: f32) {
+    let bar_top = BRIDGE_HEIGHT_ONLY as f32;
+    let bar_height = total_height - bar_top;
+    let (background_top, background_bottom, label_ink) = match theme {
+        BridgeTheme::WardBeckCom => (Rgba::opaque(16, 19, 24), Rgba::opaque(11, 13, 17), Rgba::opaque(160, 174, 192)),
+        BridgeTheme::WardBeckCa => (Rgba::opaque(214, 210, 198), Rgba::opaque(198, 194, 182), Rgba::opaque(46, 48, 52)),
     };
-    c.fill_vgrad(0.0, top_y, BRIDGE_WIDTH as f32, bar_h, bg_top, bg_bot);
-    c.draw_line(0.0, top_y + 1.0, BRIDGE_WIDTH as f32, top_y + 1.0, 1.5, Rgba::rgba(0, 0, 0, 100));
+    canvas.fill_vertical_gradient(0.0, bar_top, BRIDGE_WIDTH as f32, bar_height, background_top, background_bottom);
+    canvas.draw_line(0.0, bar_top + 1.0, BRIDGE_WIDTH as f32, bar_top + 1.0, 1.5, Rgba::rgba(0, 0, 0, 100));
 
     // L / R channel markers on left
-    c.draw_text_centered("L", 17.0, 234.0, 9.5, 1.6, label_ink, 0.0);
-    c.draw_text_centered("R", 17.0, 273.0, 9.5, 1.6, label_ink, 0.0);
+    canvas.draw_text_centered("L", 17.0, 234.0, 9.5, 1.6, label_ink, 0.0);
+    canvas.draw_text_centered("R", 17.0, 273.0, 9.5, 1.6, label_ink, 0.0);
 
     // 57 unlit LED wells for L and R + scale numerals in the center gap
-    for i in 0..57 {
+    for index in 0..57 {
         for row in 0..2 {
-            let (x, y, w, h) = pod22_seg_rect(i, row);
-            c.fill_rounded_rect(x, y, w, h, 2.5, Rgba::rgb(17, 19, 23));
-            c.stroke_rounded_rect(x, y, w, h, 2.5, 0.9, Rgba::rgba(255, 255, 255, 18));
+            let (left, top, width, height) = pod22_segment_rectangle(index, row);
+            canvas.fill_rounded_rectangle(left, top, width, height, 2.5, Rgba::opaque(17, 19, 23));
+            canvas.stroke_rounded_rectangle(left, top, width, height, 2.5, 0.9, Rgba::rgba(255, 255, 255, 18));
         }
         // Print key scale labels between rows so they stay crisp & readable
-        let lbl = POD22_LABELS[i];
+        let label = POD22_LABELS[index];
         let show = matches!(
-            i,
+            index,
             0 | 2 | 4 | 7 | 8 | 9 | 11 | 15 | 18 | 21 | 23 | 26 | 28 | 30 | 32 | 33 | 34 | 36 | 39 | 42 | 45 | 47 | 50 | 53 | 56
         );
         if show {
-            let (x, _, w, _) = pod22_seg_rect(i, 0);
-            let col = if i == 33 || i == 56 || i >= 48 {
-                Rgba::rgb(239, 68, 68)
-            } else if i == 32 || i == 34 {
-                if theme == BridgeTheme::WardBeckCa { Rgba::rgb(161, 98, 7) } else { Rgba::rgb(234, 179, 8) }
-            } else if i < 8 {
-                Rgba::rgb(16, 185, 129)
+            let (left, _, width, _) = pod22_segment_rectangle(index, 0);
+            let colour = if index == 33 || index == 56 || index >= 48 {
+                Rgba::opaque(239, 68, 68)
+            } else if index == 32 || index == 34 {
+                if theme == BridgeTheme::WardBeckCa { Rgba::opaque(161, 98, 7) } else { Rgba::opaque(234, 179, 8) }
+            } else if index < 8 {
+                Rgba::opaque(16, 185, 129)
             } else {
                 label_ink
             };
-            c.draw_text_centered(lbl, x + w * 0.5, 253.5, 6.2, 1.0, col, 0.0);
+            canvas.draw_text_centered(label, left + width * 0.5, 253.5, 6.2, 1.0, colour, 0.0);
         }
     }
 
     // Bottom range legend lines & titles
     let ranges: [(usize, usize, &str, Rgba); 4] = [
-        (0, 7, "INFINITE SILENCE", Rgba::rgb(16, 185, 129)),
-        (8, 33, "VU RANGE", Rgba::rgb(34, 197, 94)),
-        (34, 47, "PEAK RANGE", Rgba::rgb(249, 115, 22)),
-        (48, 56, "DISTORTION", Rgba::rgb(239, 68, 68)),
+        (0, 7, "INFINITE SILENCE", Rgba::opaque(16, 185, 129)),
+        (8, 33, "VU RANGE", Rgba::opaque(34, 197, 94)),
+        (34, 47, "PEAK RANGE", Rgba::opaque(249, 115, 22)),
+        (48, 56, "DISTORTION", Rgba::opaque(239, 68, 68)),
     ];
-    for (s, e, title, col) in ranges {
-        let (x0, _, _, _) = pod22_seg_rect(s, 1);
-        let (x1, _, w1, _) = pod22_seg_rect(e, 1);
-        let right = x1 + w1;
-        let mid = (x0 + right) * 0.5;
-        let half_txt = title.len() as f32 * 2.5 + 8.0;
-        if mid - half_txt > x0 + 4.0 {
-            c.draw_line(x0, 291.5, mid - half_txt, 291.5, 1.3, col);
-            c.draw_line(mid + half_txt, 291.5, right, 291.5, 1.3, col);
+    for (first, last, title, colour) in ranges {
+        let (first_left, _, _, _) = pod22_segment_rectangle(first, 1);
+        let (last_left, _, last_width, _) = pod22_segment_rectangle(last, 1);
+        let right = last_left + last_width;
+        let mid = (first_left + right) * 0.5;
+        let half_text = title.len() as f32 * 2.5 + 8.0;
+        if mid - half_text > first_left + 4.0 {
+            canvas.draw_line(first_left, 291.5, mid - half_text, 291.5, 1.3, colour);
+            canvas.draw_line(mid + half_text, 291.5, right, 291.5, 1.3, colour);
         }
-        c.draw_text_centered(title, mid, 291.5, 6.5, 1.0, col, 0.0);
+        canvas.draw_text_centered(title, mid, 291.5, 6.5, 1.0, colour, 0.0);
     }
 }
 
-fn draw_pod22_live(c: &mut Canvas, bar_l: i32, bar_r: i32, peak_l: i32, peak_r: i32) {
-    for (row, (bar, peak)) in [(bar_l, peak_l), (bar_r, peak_r)].into_iter().enumerate() {
-        for i in 0..57 {
-            let idx = i as i32;
-            let is_bar = idx <= bar;
-            let is_peak = peak >= 0 && idx == peak && idx > bar;
+fn draw_pod22_live(canvas: &mut Canvas, bar_left: i32, bar_right: i32, peak_left: i32, peak_right: i32) {
+    for (row, (bar, peak)) in [(bar_left, peak_left), (bar_right, peak_right)].into_iter().enumerate() {
+        for index in 0..57 {
+            let segment = index as i32;
+            let is_bar = segment <= bar;
+            let is_peak = peak >= 0 && segment == peak && segment > bar;
             if !is_bar && !is_peak {
                 continue;
             }
-            let (x, y, w, h) = pod22_seg_rect(i, row);
-            let col = pod22_led_color(i);
-            let glow = Rgba::rgba(col.0, col.1, col.2, if is_peak { 110 } else { 70 });
-            c.fill_rounded_rect(x - 1.2, y - 1.2, w + 2.4, h + 2.4, 3.0, glow);
-            c.fill_rounded_rect(x + 0.6, y + 0.6, w - 1.2, h - 1.2, 2.0, col);
+            let (left, top, width, height) = pod22_segment_rectangle(index, row);
+            let colour = pod22_led_color(index);
+            let glow = Rgba::rgba(colour.0, colour.1, colour.2, if is_peak { 110 } else { 70 });
+            canvas.fill_rounded_rectangle(left - 1.2, top - 1.2, width + 2.4, height + 2.4, 3.0, glow);
+            canvas.fill_rounded_rectangle(left + 0.6, top + 0.6, width - 1.2, height - 1.2, 2.0, colour);
             // Subtle glossy top highlight inside lit LED
-            c.fill_rounded_rect(x + 2.0, y + 2.0, w - 4.0, 4.0, 1.0, Rgba::rgba(255, 255, 255, 75));
+            canvas.fill_rounded_rectangle(left + 2.0, top + 2.0, width - 4.0, 4.0, 1.0, Rgba::rgba(255, 255, 255, 75));
         }
     }
 }
 
 /// Clean geometric vector stroke font (coordinates in normalized [0..1] × [0..1] glyph box).
-fn glyph_strokes(ch: char) -> &'static [(f32, f32, f32, f32)] {
-    match ch.to_ascii_uppercase() {
+fn glyph_strokes(character: char) -> &'static [(f32, f32, f32, f32)] {
+    match character.to_ascii_uppercase() {
         '0' => &[(0.15,0.0,0.85,0.0),(0.85,0.0,1.0,0.2),(1.0,0.2,1.0,0.8),(1.0,0.8,0.85,1.0),(0.85,1.0,0.15,1.0),(0.15,1.0,0.0,0.8),(0.0,0.8,0.0,0.2),(0.0,0.2,0.15,0.0)],
         '1' => &[(0.25,0.2,0.55,0.0),(0.55,0.0,0.55,1.0),(0.2,1.0,0.9,1.0)],
         '2' => &[(0.05,0.2,0.25,0.0),(0.25,0.0,0.8,0.0),(0.8,0.0,1.0,0.2),(1.0,0.2,1.0,0.38),(1.0,0.38,0.0,1.0),(0.0,1.0,1.0,1.0)],
@@ -1201,8 +1201,8 @@ fn glyph_strokes(ch: char) -> &'static [(f32, f32, f32, f32)] {
 }
 
 /// Standard 5×7 dot-matrix glyphs for the Ward-Beck.com VFD readout.
-fn font5x7(ch: char) -> [u8; 7] {
-    match ch.to_ascii_uppercase() {
+fn dot_matrix_rows(character: char) -> [u8; 7] {
+    match character.to_ascii_uppercase() {
         'A' => [0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11],
         'B' => [0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E],
         'C' => [0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E],
@@ -1275,7 +1275,7 @@ mod tests {
 
     #[test]
     fn renders_both_themes_with_expected_dimensions() {
-        let snap = MeterSnapshot {
+        let snapshot = MeterSnapshot {
             vu_angle_l: 18.7,
             vu_angle_r: 12.0,
             ppm_angle_l: 0.0,
@@ -1290,13 +1290,13 @@ mod tests {
             ..MeterSnapshot::default()
         };
         for theme in [BridgeTheme::WardBeckCom, BridgeTheme::WardBeckCa] {
-            let mut r = BridgeRenderer::new(theme, true);
-            assert_eq!(r.width(), 1600);
-            assert_eq!(r.height(), 300);
-            let buf = r.render_frame(&snap, "MASTER");
-            assert_eq!(buf.len(), (1600 * 300 * 4) as usize);
+            let mut renderer = BridgeRenderer::new(theme, true);
+            assert_eq!(renderer.width(), 1600);
+            assert_eq!(renderer.height(), 300);
+            let frame = renderer.render_frame(&snapshot, "MASTER");
+            assert_eq!(frame.len(), (1600 * 300 * 4) as usize);
             // Alpha channel should be opaque on the faceplate
-            assert_eq!(buf[3], 255);
+            assert_eq!(frame[3], 255);
         }
     }
 }
@@ -1328,16 +1328,16 @@ pub const SCORE_HEIGHT: u32 = 360;
 fn draw_dot_text(canvas: &mut Canvas, text: &str, left: f32, top: f32, pitch: f32, on_colour: Rgba, off_colour: Rgba) -> f32 {
     let step = pitch * 6.4;
     for (position, character) in text.chars().enumerate() {
-        let rows = font5x7(character);
+        let rows = dot_matrix_rows(character);
         let origin = left + position as f32 * step;
         for (row, mask) in rows.iter().enumerate() {
             for column in 0..5 {
-                let (x, y) = (origin + column as f32 * pitch, top + row as f32 * pitch);
+                let (horizontal, vertical) = (origin + column as f32 * pitch, top + row as f32 * pitch);
                 if mask & (1 << (4 - column)) != 0 {
-                    canvas.fill_circle(x, y, pitch * 0.42, Rgba::rgba(on_colour.0, on_colour.1, on_colour.2, 70));
-                    canvas.fill_circle(x, y, pitch * 0.34, on_colour);
+                    canvas.fill_circle(horizontal, vertical, pitch * 0.42, Rgba::rgba(on_colour.0, on_colour.1, on_colour.2, 70));
+                    canvas.fill_circle(horizontal, vertical, pitch * 0.34, on_colour);
                 } else {
-                    canvas.fill_circle(x, y, pitch * 0.22, off_colour);
+                    canvas.fill_circle(horizontal, vertical, pitch * 0.22, off_colour);
                 }
             }
         }
@@ -1380,51 +1380,51 @@ impl ScoreRenderer {
     /// Renders one BGRA8 frame of the board for `score` and returns it.
     pub fn render_frame(&mut self, score: &ScoreSnapshot) -> &[u8] {
         let canvas = &mut self.canvas;
-        canvas.buf.fill(0);
+        canvas.pixels.fill(0);
         canvas.reset_clip();
         let (width, height) = (SCORE_WIDTH as f32, SCORE_HEIGHT as f32);
-        canvas.fill_rounded_rect(0.0, 0.0, width, height, 22.0, Rgba::rgb(10, 12, 16));
-        canvas.stroke_rounded_rect(3.0, 3.0, width - 6.0, height - 6.0, 20.0, 3.0, Rgba::rgb(52, 60, 72));
+        canvas.fill_rounded_rectangle(0.0, 0.0, width, height, 22.0, Rgba::opaque(10, 12, 16));
+        canvas.stroke_rounded_rectangle(3.0, 3.0, width - 6.0, height - 6.0, 20.0, 3.0, Rgba::opaque(52, 60, 72));
         let idle = score.sport.is_empty();
-        let off = Rgba::rgb(36, 20, 14);
-        let amber = Rgba::rgb(255, 150, 40);
-        let red = Rgba::rgb(255, 56, 40);
-        let green = Rgba::rgb(60, 230, 120);
-        let ink = Rgba::rgb(190, 200, 214);
+        let off = Rgba::opaque(36, 20, 14);
+        let amber = Rgba::opaque(255, 150, 40);
+        let red = Rgba::opaque(255, 56, 40);
+        let green = Rgba::opaque(60, 230, 120);
+        let ink = Rgba::opaque(190, 200, 214);
         // the sport and the venue, over the middle
         let title = if idle { "WBS SCORE".to_string() } else { format!("{} {}", score.sport, score.venue) };
         let title: String = title.to_uppercase().chars().filter(|character| character.is_ascii_alphanumeric() || matches!(character, ' ' | '-' | '.' | '/' | '&')).take(30).collect();
         let title_pitch = 4.4;
         let title_width = dot_text_width(&title, title_pitch);
-        draw_dot_text(canvas, &title, (width - title_width) / 2.0, 22.0, title_pitch, ink, Rgba::rgb(20, 24, 30));
+        draw_dot_text(canvas, &title, (width - title_width) / 2.0, 22.0, title_pitch, ink, Rgba::opaque(20, 24, 30));
         // the scores
         let score_pitch = 12.0;
         for (side, value, label) in [(0usize, score.home, "HOME"), (1usize, score.visitor, "VISITOR")] {
             let text = if idle { "--".to_string() } else { format!("{:>3}", value.clamp(0, 999)) };
             let text_width = dot_text_width(&text, score_pitch);
             let centre = if side == 0 { 230.0 } else { width - 230.0 };
-            draw_dot_text(canvas, &text, centre - text_width / 2.0, 120.0, score_pitch, if idle { Rgba::rgb(70, 40, 24) } else { red }, off);
+            draw_dot_text(canvas, &text, centre - text_width / 2.0, 120.0, score_pitch, if idle { Rgba::opaque(70, 40, 24) } else { red }, off);
             canvas.draw_text_centered(label, centre, 80.0, 24.0, 2.4, ink, 0.0);
             // the possession lamp under the score
             let lit = score.possession == side as i64;
-            canvas.fill_circle(centre, 250.0, 10.0, if lit { amber } else { Rgba::rgb(40, 30, 20) });
+            canvas.fill_circle(centre, 250.0, 10.0, if lit { amber } else { Rgba::opaque(40, 30, 20) });
         }
         // the game clock
         let clock = if idle { "--:--".to_string() } else { score.clock.clone() };
         let clock_pitch = 9.0;
         let clock_width = dot_text_width(&clock, clock_pitch);
-        draw_dot_text(canvas, &clock, (width - clock_width) / 2.0, 116.0, clock_pitch, if score.running { amber } else { Rgba::rgb(200, 120, 40) }, off);
+        draw_dot_text(canvas, &clock, (width - clock_width) / 2.0, 116.0, clock_pitch, if score.running { amber } else { Rgba::opaque(200, 120, 40) }, off);
         // the period
         let period_text = if idle { "PERIOD -".to_string() } else { format!("PERIOD {}", score.period) };
         let period_width = dot_text_width(&period_text, 5.0);
-        draw_dot_text(canvas, &period_text, (width - period_width) / 2.0, 228.0, 5.0, ink, Rgba::rgb(20, 24, 30));
+        draw_dot_text(canvas, &period_text, (width - period_width) / 2.0, 228.0, 5.0, ink, Rgba::opaque(20, 24, 30));
         // the lights: GOAL red, END OF PERIOD green
-        let (goal_x, end_x, lamp_y) = (width / 2.0 - 110.0, width / 2.0 + 110.0, 305.0);
-        canvas.fill_circle(goal_x, lamp_y, 16.0, if score.goal_light { red } else { Rgba::rgb(48, 16, 14) });
-        canvas.fill_circle(end_x, lamp_y, 16.0, if score.period_end_light { green } else { Rgba::rgb(14, 44, 26) });
-        canvas.draw_text_centered("GOAL", goal_x + 66.0, lamp_y, 16.0, 1.6, ink, 0.0);
-        canvas.draw_text_centered("END", end_x + 54.0, lamp_y, 16.0, 1.6, ink, 0.0);
-        &self.canvas.buf
+        let (goal_horizontal, end_horizontal, lamp_vertical) = (width / 2.0 - 110.0, width / 2.0 + 110.0, 305.0);
+        canvas.fill_circle(goal_horizontal, lamp_vertical, 16.0, if score.goal_light { red } else { Rgba::opaque(48, 16, 14) });
+        canvas.fill_circle(end_horizontal, lamp_vertical, 16.0, if score.period_end_light { green } else { Rgba::opaque(14, 44, 26) });
+        canvas.draw_text_centered("GOAL", goal_horizontal + 66.0, lamp_vertical, 16.0, 1.6, ink, 0.0);
+        canvas.draw_text_centered("END", end_horizontal + 54.0, lamp_vertical, 16.0, 1.6, ink, 0.0);
+        &self.canvas.pixels
     }
 }
 
