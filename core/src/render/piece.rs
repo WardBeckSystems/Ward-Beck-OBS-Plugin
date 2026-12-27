@@ -23,7 +23,7 @@ pub enum BridgePiece {
     PpmRight,
 }
 
-/// Half the width of one meter's piece around its centre (`MX`), in pixels of the bridge: the housing and its shadow.
+/// Half the width of one meter's piece around its centre (`METER_CENTRES`), in pixels of the bridge: the housing and its shadow.
 const METER_HALF_WIDTH: u32 = 155;
 
 impl BridgePiece {

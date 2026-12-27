@@ -302,7 +302,7 @@ impl Canvas {
         }
     }
 
-    /// Antialiased circular arc from `a0_deg` to `a1_deg` (degrees from vertical: 0° = straight up, -45° = left, +45° = right).
+    /// Antialiased circular arc from `from_degrees` to `to_degrees` (degrees from vertical: 0° = straight up, -45° = left, +45° = right).
     pub(super) fn draw_arc(&mut self, centre_horizontal: f32, centre_vertical: f32, radius: f32, from_degrees: f32, to_degrees: f32, width: f32, color: Rgba) {
         let steps = (((to_degrees - from_degrees).abs() * 1.4).ceil() as usize).max(8);
         let mut previous = polar(centre_horizontal, centre_vertical, from_degrees, radius);
