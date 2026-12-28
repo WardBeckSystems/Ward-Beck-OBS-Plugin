@@ -6,20 +6,20 @@
    "unit": "tests",
    "status": "skipped",
    "why": "no test/module-test.json: this module is not tested",
-   "date": "2026-12-27T02:43:58Z",
-   "fingerprint": "81012092b6765cb5e1e9fe0a6bebccbd98b825febb195a93fd73535b84588c59",
-   "shellCommit": "41e9a89719c64a253f50f5d66430210eb3c17537",
-   "moduleCommit": "abb5c0eaa3b539359219d2471e7a863758afbd19",
+   "date": "2026-12-28T10:05:56Z",
+   "fingerprint": "9b889a53f1b46705bf2e62c5fb17cb4ebfa89c69661858853c02960bf1c32d88",
+   "shellCommit": "79035fb45620088712e332b8bd3c509efa43c865",
+   "moduleCommit": "4e74b136f6cb656a98e8f15cebd821887564e6d4",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "25093dc9ace7"
+   "dependencies": "0bc394b71b9f"
   }
  },
  "sets": {
-  "25093dc9ace7": [
+  "0bc394b71b9f": [
    "Ward-Beck-OBS-Plugin/.gitignore",
    "Ward-Beck-OBS-Plugin/Cargo.lock",
    "Ward-Beck-OBS-Plugin/Cargo.toml",
@@ -37,7 +37,15 @@
    "Ward-Beck-OBS-Plugin/core/src/meters.rs",
    "Ward-Beck-OBS-Plugin/core/src/names.rs",
    "Ward-Beck-OBS-Plugin/core/src/pick.rs",
-   "Ward-Beck-OBS-Plugin/core/src/render.rs",
+   "Ward-Beck-OBS-Plugin/core/src/render/bridge.rs",
+   "Ward-Beck-OBS-Plugin/core/src/render/canvas.rs",
+   "Ward-Beck-OBS-Plugin/core/src/render/centre.rs",
+   "Ward-Beck-OBS-Plugin/core/src/render/font.rs",
+   "Ward-Beck-OBS-Plugin/core/src/render/meter.rs",
+   "Ward-Beck-OBS-Plugin/core/src/render/mod.rs",
+   "Ward-Beck-OBS-Plugin/core/src/render/piece.rs",
+   "Ward-Beck-OBS-Plugin/core/src/render/pod22.rs",
+   "Ward-Beck-OBS-Plugin/core/src/render/score.rs",
    "Ward-Beck-OBS-Plugin/core/src/tap.rs",
    "Ward-Beck-OBS-Plugin/docs/API.md",
    "Ward-Beck-OBS-Plugin/install.sh",
