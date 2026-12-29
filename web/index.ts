@@ -10,7 +10,7 @@
  *                                SUB 1-8, the auxiliary buses 1-8)
  *   M830M  OBS CHANNEL METERS    small square VU meters for every channel of every OBS stream in the Tap
  *   M830T, M830K, M830S          the graphics of the TIMING rack, a module each: COUNTER, CLOCK, SCOREBOARD (user,
- *                                2026-12-21). Their faces are the Timer's (Timer.WBSps.ca/web/obs-bridge.ts): the
+ *                                2026-12-21). Their faces are the Timer's (SUB MODULE - Timer.WBSps.ca/web/obs-bridge.ts): the
  *                                shell (src/app.ts) draws them into the bay that build() leaves for them (graphicBay).
  *
  * The plugin itself is this repository (plugin/, core/): see README.md. Used by: the XTM (Ward-Beck XTM console)'s src/app.ts (ObsView).
