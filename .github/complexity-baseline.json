@@ -1,0 +1,20 @@
+{
+ "clippy::too_many_arguments | core/src/render/canvas.rs | draw_arc": [
+  8
+ ],
+ "clippy::too_many_arguments | core/src/render/canvas.rs | draw_tapered_line": [
+  8
+ ],
+ "clippy::too_many_arguments | core/src/render/canvas.rs | draw_text_centered": [
+  8
+ ],
+ "clippy::too_many_arguments | core/src/render/canvas.rs | fill_radial_circle": [
+  8
+ ],
+ "clippy::too_many_arguments | core/src/render/canvas.rs | fill_radial_rounded_rectangle": [
+  10
+ ],
+ "clippy::too_many_arguments | core/src/render/canvas.rs | stroke_rounded_rectangle": [
+  8
+ ]
+}
