@@ -10,7 +10,7 @@ publish = false
 [lib]
 name = "wbs_tap"
 crate-type = ["cdylib"]
-# The symbols of libobs come from the OBS process, so a test program of this crate cannot link. The tests are in SUB MODULE - core/.
+# The symbols of libobs come from the OBS process, so a test program of this crate cannot link. The tests are in SUB MODULE - SUB MODULE - core/.
 test = false
 doctest = false
 
