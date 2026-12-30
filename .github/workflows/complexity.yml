@@ -2,10 +2,8 @@
 # Fails on a new or grown complex function (WardBeckSystems/XTM.WBSps.ca#300). The gate is shared:
 # Ward-Beck-Plugin-Core, .github/actions/complexity-gate. What is over a limit today: ../complexity-baseline.json.
 name: Complexity
+# By hand only: the checks run on the computer that releases (user, 2026-12-30: avoid GitHub CI).
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
