@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs the plugin in the real OBS (Open Broadcaster Software), alone: a virtual screen, a home of its own, no sound server, no live Tap.
-# The stand-in console (SUB MODULE - SUB MODULE - core/examples/console.rs) writes `AUX 1-4`; OBS plays `AUX 3` and a 1 kHz file.
+# The stand-in console (SUB MODULE - core/examples/console.rs) writes `AUX 1-4`; OBS plays `AUX 3` and a 1 kHz file.
 #   test/run.sh [seconds]     `REC=1` also records.
 #         Needs: obs, Xvfb, ffmpeg. Leaves the log and the recording in $TEST_FOLDER.
 set -e
