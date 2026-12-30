@@ -118,7 +118,7 @@ dependencies = [
 
 [[package]]
 name = "wbs-obs"
-version = "26.12.22"
+version = "26.12.30"
 dependencies = [
  "serde_json",
  "wbs-mxl",
@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "wbs-obs-core"
-version = "26.12.22"
+version = "26.12.30"
 dependencies = [
  "memmap2",
  "serde_json",
