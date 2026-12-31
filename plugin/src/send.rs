@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
-use wbs_mxl::{FlowSpec, Writer};
+use wbs_mxl::{FlowSpecification, Writer};
 use wbs_obs_core::names;
 
 use crate::ffi::*;
@@ -87,8 +87,8 @@ fn format() -> Option<(u32, usize)> {
 
 fn make(out: &Out, label: &str) -> bool {
     let Some((rate, channels)) = format() else { return false };
-    let flow_specification = FlowSpec { id: out.id.clone(), label: label.into(), description: "From OBS Studio".into(), channels, rate, ring_len: 0, quantum: 1024 };
-    match Writer::create(&wbs_mxl::shm_base(), &flow_specification) {
+    let flow_specification = FlowSpecification { id: out.id.clone(), label: label.into(), description: "From OBS Studio".into(), channels, rate, ring_length: 0, quantum: 1024 };
+    match Writer::create(&wbs_mxl::shared_memory_base(), &flow_specification) {
         Ok(writer) => {
             *out.writer.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(writer);
             log(LOG_INFO, &format!("{label} is in the Tap ({channels} channels)"));
@@ -117,7 +117,7 @@ fn work(receiver: std::sync::mpsc::Receiver<Job>) {
                 if let Some(waiting) = wait.iter_mut().find(|waiting| Arc::ptr_eq(&waiting.0, &out)) {
                     waiting.1 = label;
                 } else {
-                    let writer_folder = out.writer.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_ref().map(|writer| writer.dir().to_path_buf());
+                    let writer_folder = out.writer.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).as_ref().map(|writer| writer.directory().to_path_buf());
                     if let Some(folder) = writer_folder {
                         let _ = wbs_mxl::relabel(&folder, &label, "From OBS Studio", None);
                     }

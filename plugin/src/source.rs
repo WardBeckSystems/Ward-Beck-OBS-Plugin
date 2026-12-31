@@ -36,7 +36,7 @@ unsafe impl Send for SourcePointer {}
 /// Plays the pick into OBS until `run` goes off.
 fn play(source_pointer: SourcePointer, selection: Arc<Mutex<Option<pick::Pick>>>, run: Arc<AtomicBool>) {
     let source_pointer = source_pointer;
-    let base = wbs_mxl::shm_base();
+    let base = wbs_mxl::shared_memory_base();
     let mut plane_buffers = vec![vec![0.0f32; MAXIMUM_BLOCK]; MAX_AV_PLANES];
     let (mut now_on, mut ring): (Option<pick::Pick>, Option<Follow>) = (None, None);
     let mut clock = BlockClock::new(48000);
@@ -169,7 +169,7 @@ unsafe extern "C" fn group_picked(property_list: *mut obs_properties_t, _: *mut 
     guard(false, || {
         let list = obs_properties_get(property_list, PICK.as_ptr());
         let (group, now) = (text(obs_data_get_string(settings, GROUP.as_ptr())), text(obs_data_get_string(settings, PICK.as_ptr())));
-        let lines = pick::lines(&pick::streams(&wbs_mxl::shm_base()), &group);
+        let lines = pick::lines(&pick::streams(&wbs_mxl::shared_memory_base()), &group);
         obs_property_list_clear(list);
         // The pick of another group (or a stream that is not there now) stays, first in the list. Why: a look at
         // another group must not change what plays.
@@ -186,7 +186,7 @@ unsafe extern "C" fn properties(_: *mut c_void) -> *mut obs_properties_t {
     let property_set = obs_properties_create();
     guard((), || {
         let group_list = obs_properties_add_list(property_set, GROUP.as_ptr(), c"Group".as_ptr(), OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING);
-        for group in pick::groups(&pick::streams(&wbs_mxl::shm_base())) {
+        for group in pick::groups(&pick::streams(&wbs_mxl::shared_memory_base())) {
             add(group_list, &group, &group);
         }
         obs_properties_add_list(property_set, PICK.as_ptr(), c"Output".as_ptr(), OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING);

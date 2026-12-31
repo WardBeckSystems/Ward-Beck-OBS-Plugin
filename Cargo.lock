@@ -108,8 +108,8 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
 name = "wbs-mxl"
-version = "26.12.22"
-source = "git+https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core.git#21d7ef7c025ea6d1c56d60ab5640b5c50d2a4796"
+version = "26.12.30"
+source = "git+https://github.com/WardBeckSystems/Ward-Beck-Plugin-Core.git#330cb6cf2c44ee3fa30242064b1250e376b25be6"
 dependencies = [
  "libc",
  "memmap2",

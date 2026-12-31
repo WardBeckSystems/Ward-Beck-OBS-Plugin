@@ -6,15 +6,15 @@
 
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
-use wbs_mxl::{shm_base, FlowSpec, Writer};
+use wbs_mxl::{shared_memory_base, FlowSpecification, Writer};
 use wbs_obs_core::follow::{find_directory, Follow, MAXIMUM_BLOCK};
 
 fn main() {
     let arguments: Vec<String> = std::env::args().collect();
     let (seconds, auxiliary_bus): (u64, usize) = (arguments[1].parse().unwrap(), arguments[2].parse().unwrap());
-    let base = shm_base();
+    let base = shared_memory_base();
     assert!(!base.starts_with("/dev/shm/mxl"), "set WBS_SHM_BASE: this is not for the live Tap");
-    let flow_specification = FlowSpec { id: "wbs-faders-aux".into(), label: "FADERS AUX 1-4".into(), description: String::new(), channels: 4, rate: 48000, ring_len: 0, quantum: 256 };
+    let flow_specification = FlowSpecification { id: "wbs-faders-aux".into(), label: "FADERS AUX 1-4".into(), description: String::new(), channels: 4, rate: 48000, ring_length: 0, quantum: 256 };
     let mut writer = Writer::create(&base, &flow_specification).unwrap();
     let tone = |channel: usize, sample_index: u64| ((sample_index as f64 * (200.0 + 100.0 * channel as f64) * std::f64::consts::TAU / 48000.0).sin() * 0.1 * (channel + 1) as f64) as f32;
     let (started, mut sent) = (Instant::now(), 0u64);

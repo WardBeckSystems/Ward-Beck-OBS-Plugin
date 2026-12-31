@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{fence, Ordering};
 
 use memmap2::{Mmap, MmapOptions};
-use wbs_mxl::{flow_at, FlowInfo, Layout, HEAD_INDEX_AT};
+use wbs_mxl::{flow_at, FlowInformation, Layout, HEAD_INDEX_AT};
 
 /// The most frames of one block. Why: the buffers of the caller are this long.
 pub const MAXIMUM_BLOCK: usize = 4800;
@@ -33,7 +33,7 @@ pub fn find_directory(base: &Path, id: &str) -> Option<PathBuf> {
 
 /// One stream that is open.
 pub struct Follow {
-    pub flow: FlowInfo,
+    pub flow: FlowInformation,
     header_map: Mmap,
     ring: Mmap,
     /// The ring position of the next frame to read.
@@ -51,7 +51,7 @@ impl Follow {
             Layout::Continuous => ("data", "channels", 0xD0),
         };
         let (header_file, ring_file) = (File::open(directory.join(header_name))?, File::open(directory.join(ring_name))?);
-        let need = flow.channels.checked_mul(flow.ring_len).and_then(|product| product.checked_mul(4)).filter(|product| *product > 0).ok_or(io::ErrorKind::InvalidData)?;
+        let need = flow.channels.checked_mul(flow.ring_length).and_then(|product| product.checked_mul(4)).filter(|product| *product > 0).ok_or(io::ErrorKind::InvalidData)?;
         if (ring_file.metadata()?.len() as usize) < need || (header_file.metadata()?.len() as usize) < header_length {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "the ring is shorter than its header says"));
         }
@@ -72,7 +72,7 @@ impl Follow {
             }
         };
         fence(Ordering::Acquire);
-        (raw % self.flow.ring_len as u64) as usize
+        (raw % self.flow.ring_length as u64) as usize
     }
 
     /// Tells if the ring is still the one on disk. Why: after a Tap roll, the old map has no writer any more.
@@ -81,13 +81,13 @@ impl Follow {
             Layout::TapRing => "ring.data",
             Layout::Continuous => "channels",
         };
-        fs::metadata(self.flow.dir.join(ring_name)).is_ok_and(|metadata| metadata.ino() == self.inode)
+        fs::metadata(self.flow.directory.join(ring_name)).is_ok_and(|metadata| metadata.ino() == self.inode)
     }
 
     /// Copies the new frames of channels `first` … into `out` and gives their number (0: nothing new). At most
     /// [`MAXIMUM_BLOCK`] and the length of `out`. A reader that is more than half a second late goes to the newest audio.
     pub fn read(&mut self, first: usize, out: &mut [Vec<f32>]) -> usize {
-        let ring_length = self.flow.ring_len;
+        let ring_length = self.flow.ring_length;
         let head = self.head();
         let mut frame_count = (head + ring_length - self.cursor) % ring_length;
         let cap = out.iter().map(|channel_buffer| channel_buffer.len()).min().unwrap_or(0).min(MAXIMUM_BLOCK);
@@ -118,7 +118,7 @@ impl Follow {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use wbs_mxl::{FlowSpec, Writer};
+    use wbs_mxl::{FlowSpecification, Writer};
 
     fn base(name: &str) -> PathBuf {
         let folder = std::env::temp_dir().join(format!("wbs-obs-{name}-{}", std::process::id()));
@@ -126,8 +126,8 @@ mod tests {
         fs::create_dir_all(&folder).unwrap();
         folder
     }
-    fn flow_specification(id: &str) -> FlowSpec {
-        FlowSpec { id: id.into(), label: "T".into(), description: String::new(), channels: 3, rate: 48000, ring_len: 4000, quantum: 64 }
+    fn flow_specification(id: &str) -> FlowSpecification {
+        FlowSpecification { id: id.into(), label: "T".into(), description: String::new(), channels: 3, rate: 48000, ring_length: 4000, quantum: 64 }
     }
 
     #[test]

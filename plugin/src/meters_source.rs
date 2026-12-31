@@ -100,7 +100,7 @@ unsafe fn read_configuration(settings: *mut obs_data_t) -> MeterConfiguration {
 }
 
 fn run_meter_loop(source_pointer: SourcePointer, shared_configuration: Arc<Mutex<MeterConfiguration>>, run: Arc<AtomicBool>) {
-    let base = wbs_mxl::shm_base();
+    let base = wbs_mxl::shared_memory_base();
     let mut plane_buffers = vec![vec![0.0f32; MAXIMUM_BLOCK]; MAX_AV_PLANES];
     let mut active_configuration = shared_configuration.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).clone();
     let mut ring: Option<Follow> = None;
@@ -312,7 +312,7 @@ unsafe extern "C" fn group_picked(
         let list = obs_properties_get(property_list, PICK.as_ptr());
         let group = text(obs_data_get_string(settings, GROUP.as_ptr()));
         let now = text(obs_data_get_string(settings, PICK.as_ptr()));
-        let lines = pick::lines(&pick::all_streams(&wbs_mxl::shm_base()), &group);
+        let lines = pick::lines(&pick::all_streams(&wbs_mxl::shared_memory_base()), &group);
         obs_property_list_clear(list);
         if !lines.iter().any(|line| line.1 == now) {
             let was = pick::console()
@@ -348,7 +348,7 @@ unsafe extern "C" fn properties(_: *mut c_void) -> *mut obs_properties_t {
             OBS_COMBO_TYPE_LIST,
             OBS_COMBO_FORMAT_STRING,
         );
-        for group in pick::groups(&pick::all_streams(&wbs_mxl::shm_base())) {
+        for group in pick::groups(&pick::all_streams(&wbs_mxl::shared_memory_base())) {
             add(group_list, &group, &group);
         }
         obs_properties_add_list(

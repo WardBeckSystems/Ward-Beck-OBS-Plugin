@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use wbs_obs_core::{clock::BlockClock, follow, pick, tap};
 
 fn main() {
-    let base = wbs_mxl::shm_base();
+    let base = wbs_mxl::shared_memory_base();
     if let Some(chosen) = std::env::args().nth(1).and_then(|argument| pick::Pick::parse(&argument)) {
         println!("want: {}", tap::want(tap::TAP, &chosen.flow));
         std::thread::sleep(Duration::from_millis(500));
