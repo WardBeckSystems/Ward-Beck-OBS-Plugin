@@ -107,7 +107,7 @@ impl ScoreRenderer {
             draw_dot_text(canvas, &text, centre - text_width / 2.0, 120.0, score_pitch, if idle { Rgba::opaque(70, 40, 24) } else { red }, off);
             canvas.draw_text_centered(label, centre, 80.0, 24.0, 2.4, ink, 0.0);
             // the possession lamp under the score
-            let lit = score.possession == side as i64;
+            let lit = !idle && score.possession == side as i64;
             canvas.fill_circle(centre, 250.0, 10.0, if lit { amber } else { Rgba::opaque(40, 30, 20) });
         }
         // the game clock

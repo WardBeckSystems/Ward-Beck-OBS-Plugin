@@ -22,6 +22,8 @@ mod font;
 mod meter;
 mod piece;
 mod pod22;
+#[cfg(all(test, target_os = "linux", target_arch = "x86_64"))]
+mod reference_tests;
 mod score;
 
 pub use bridge::{BridgeRenderer, BridgeTheme};
