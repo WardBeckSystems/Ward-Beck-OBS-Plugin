@@ -310,49 +310,7 @@ The board shows only what it receives. The game runs in the Audio Tap, and each 
 <!-- made:use -->
 Open the XTM at [#obs](https://xtm.wbsps.ca/#obs). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
 
-**M830 OBS Plugin**
-
-1. PUSH DOWNLOAD.
-2. TYPE ./install.sh in the unpacked folder.
-3. TURN OBS off and on again.
-4. PICK SOURCES ▸ + ▸ WARD-BECK AUDIO TAP in OBS.
-5. WATCH its meter move in the OBS mixer.
-
-**M830L OBS Link**
-
-1. WATCH OBS › TAP: the streams the Tap hears.
-2. PICK one as the source of any input.
-3. WATCH the lamp: green while OBS sends.
-
-**M830C Console OBS Meters**
-
-1. WATCH CONSOLE › OBS: MST, SUB and AUX.
-2. TURN a fader up on the console.
-3. WATCH each small VU needle move.
-
-**M830M OBS Channel Meters**
-
-1. TURN OBS on with the plugin installed.
-2. WATCH OBS › TAP list every channel.
-3. WATCH each small VU needle move.
-
-**M830T OBS Counter**
-
-1. SET a timer on the TIMER rack.
-2. WATCH TIMER A count here.
-3. WATCH TIMER B count here.
-
-**M830K OBS Clock**
-
-1. SET this computer to the right time.
-2. WATCH TIME OF DAY here.
-3. WATCH the seconds step.
-
-**M830S OBS Scoreboard**
-
-1. PICK a board part for its stream.
-2. SET the score on the main tab.
-3. WATCH it follow here.
+The steps of each job are in the [Manual](#manual).
 <!-- /made:use -->
 
 1. **Sources ▸ + ▸ Ward-Beck Audio Tap**.
