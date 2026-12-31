@@ -43,8 +43,7 @@
         "ResourceList",
         "DeviceInfo",
         "X-State",
-        "X-ParameterList",
-        "X-Blocks"
+        "X-ParameterList"
       ],
       "parameters": [
         {

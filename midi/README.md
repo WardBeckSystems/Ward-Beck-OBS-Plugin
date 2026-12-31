@@ -15,7 +15,7 @@ Draft, under the development manufacturer identifier 7D. Written by `midi2_profi
 
 ## timer (bucket TIMING, 13)
 
-Profile `7D 00 00 0D 01`. Resources: ResourceList, DeviceInfo, X-State, X-ParameterList, X-Blocks.
+Profile `7D 00 00 0D 01`. Resources: ResourceList, DeviceInfo, X-State, X-ParameterList.
 
 The order is that of every control protocol of the Tap: the inputs, then the named parameters, then bare numbered controls.
 
