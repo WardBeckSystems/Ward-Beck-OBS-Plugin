@@ -1,10 +1,10 @@
 {
   "format": 1,
   "interfaceVersion": 1,
-  "path": "Ward-Beck-OBS-Plugin",
+  "path": "SUB MODULE - Ward-Beck-OBS-Plugin",
   "shell": {
     "repository": "https://github.com/WardBeckSystems/XTM.WBSps.ca.git",
-    "commit": "db1b52c5c038396cba1c11b8185f8997b133ad0b"
+    "commit": "d7855b03d3ea590b244603b2b699bb0d1f0e24db"
   },
   "takes": {
     "shell": [
