@@ -1,0 +1,423 @@
+{
+  "modules": [
+    {
+      "model": "M830",
+      "name": "OBS Plugin",
+      "purpose": "The M830 gives you the plugin that joins OBS and the Audio Tap. OBS (Open Broadcaster Software) is a free program that mixes and streams video.",
+      "works": "The plugin adds two sources to OBS: WARD-BECK AUDIO TAP brings the sound of the console into OBS, and WARD-BECK METERS shows meters in the picture. The plugin also sends the sound of OBS to the Tap. There is a plugin for Linux. OBS and the Tap must run on the same computer, and OBS must be version 30 or later.",
+      "controls": [
+        {
+          "name": "Version",
+          "does": "Shows the newest version of the plugin in green. It shows RELEASES when the version is not known.",
+          "match": [
+            ".obs-ver"
+          ]
+        },
+        {
+          "name": "DOWNLOAD FOR LINUX",
+          "does": "Downloads the plugin. On another system the key shows NOT YET and opens the list of versions.",
+          "match": [
+            ".obs-get"
+          ]
+        },
+        {
+          "name": "ALSO IN THE TAP'S INSTALLER",
+          "does": "Tells you that the installer of the Tap also puts the plugin into OBS.",
+          "match": [
+            ".obs-also"
+          ]
+        },
+        {
+          "name": "Steps",
+          "does": "Show how to install and use the plugin, in order.",
+          "match": [
+            ".obs-steps"
+          ]
+        },
+        {
+          "name": "README",
+          "does": "Opens the page with the full description.",
+          "match": [
+            ".obs-readme"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "bring the console into OBS",
+          "steps": [
+            "Push DOWNLOAD FOR LINUX.",
+            "Unpack the file.",
+            "Run ./install.sh in the unpacked folder.",
+            "Start OBS again.",
+            "Add the source WARD-BECK AUDIO TAP in OBS.",
+            "Pick MASTER in the settings of the source."
+          ],
+          "result": "The meter of the source moves in OBS with the sound of the console."
+        },
+        {
+          "title": "remove the plugin",
+          "steps": [
+            "Close OBS.",
+            "Open the unpacked folder.",
+            "Run ./install.sh --remove."
+          ],
+          "result": "OBS no longer has the Ward-Beck sources."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "OBS does not have the source after the installation.",
+          "cause": "OBS did not start again, or it is the Flatpak version, which cannot see the memory of the Tap.",
+          "remedy": "Start OBS again. If it is the Flatpak version, use another OBS package."
+        },
+        {
+          "sign": "The source is there, but it is silent.",
+          "cause": "OBS does not run at 48 kHz, or the Tap does not run.",
+          "remedy": "Set the sample rate of OBS to 48 kHz and start the Audio Tap."
+        },
+        {
+          "sign": "The key shows NOT YET.",
+          "cause": "There is no plugin for this system.",
+          "remedy": "Use a computer with Linux."
+        }
+      ]
+    },
+    {
+      "model": "M830L",
+      "name": "OBS Link",
+      "purpose": "The M830L shows the sound paths between the console and OBS, in the two directions. Look at it first when OBS and the console do not hear each other.",
+      "works": "The upper list has what the console offers to OBS. The lower list has the streams that come from OBS: the program, the tracks and the sources that you send. A mute in OBS makes the stream of a source silent. A filter in OBS changes the stream, but the fader of the source does not.",
+      "controls": [
+        {
+          "name": "CONSOLE › OBS",
+          "does": "Lists the buses of the console that OBS can take.",
+          "match": [
+            "[data-title=\"CONSOLE › OBS\"]"
+          ]
+        },
+        {
+          "name": "OBS › TAP lamp",
+          "does": "Lights when at least one stream comes from OBS.",
+          "match": [
+            ".obs-lamp"
+          ]
+        },
+        {
+          "name": "OBS › TAP",
+          "does": "Lists up to six streams from OBS in green. NO OBS means that there are none, and MORE counts the others.",
+          "match": [
+            "[data-title=\"OBS › TAP\"]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "use the sound of OBS in the console",
+          "steps": [
+            "Start OBS with the plugin.",
+            "Wait until the lamp lights.",
+            "Read the name of the stream in the lower list.",
+            "Pick the flow with that name on a channel of the console."
+          ],
+          "result": "The channel has the sound of OBS."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "OBS runs, but its streams do not come.",
+          "cause": "The plugin is not in OBS, or OBS does not run at 48 kHz.",
+          "remedy": "Install the plugin with the M830, set OBS to 48 kHz and start OBS again."
+        },
+        {
+          "sign": "A stream is green, but silent.",
+          "cause": "The source is muted in OBS.",
+          "remedy": "Turn the mute off in OBS."
+        },
+        {
+          "sign": "The fader in OBS does not change the level in the console.",
+          "cause": "The stream leaves the source before its fader.",
+          "remedy": "Set the level on the channel of the console."
+        }
+      ],
+      "notes": [
+        "The source in OBS offers the buses AUX 1 to AUX 4 as single lines."
+      ]
+    },
+    {
+      "model": "M830C",
+      "name": "Console OBS Meters",
+      "purpose": "The M830C shows the level of each console bus that OBS can take. Use it to see that a bus has sound before you look for a fault in OBS.",
+      "works": "Each small meter is one channel: MASTER left and right, then SUB 1 to SUB 8, then AUX 1 to AUX 8. A module has eight meters and more modules follow. The meters read the console, so they move also when OBS does not run.",
+      "controls": [
+        {
+          "name": "Bus meters",
+          "does": "Show one bus or one side of it. 0 VU is −18 dBFS.",
+          "match": [
+            ".obs-vu-cell"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "find out if a silent OBS source is the fault of the console",
+          "steps": [
+            "Read in OBS which bus the source takes.",
+            "Find the meter of that bus.",
+            "Send sound to the bus on the console.",
+            "Look at the needle."
+          ],
+          "result": "If the needle moves, the console is good and the fault is in OBS. If it stays still, look at the console."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "All needles stay still.",
+          "cause": "No channel is sent to a bus, or the Audio Tap does not run.",
+          "remedy": "Push up a channel with sound. Then start the Audio Tap if nothing moves."
+        },
+        {
+          "sign": "MASTER moves, but one SUB does not.",
+          "cause": "No channel is on that SUB.",
+          "remedy": "Put a channel on the SUB."
+        }
+      ]
+    },
+    {
+      "model": "M830M",
+      "name": "OBS Channel Meters",
+      "purpose": "The M830M shows the level of every sound that OBS sends to the Audio Tap. It is the opposite of the M830C, which shows what the console offers.",
+      "works": "The module makes one small meter for each channel of each stream of OBS. The meters come and go with the streams. More modules follow when there are more than eight channels.",
+      "controls": [
+        {
+          "name": "Stream meters",
+          "where": "On the face when OBS sends streams",
+          "does": "Show one channel of an OBS stream each. 0 VU is −18 dBFS.",
+          "match": [
+            ".obs-vu-cell"
+          ]
+        },
+        {
+          "name": "NO OBS STREAMS",
+          "does": "Tells you that OBS sends nothing. NO TAP means that the Audio Tap does not answer.",
+          "match": [
+            ".obs-vu-empty",
+            "[data-obs-vu-empty]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "check the sound that comes from OBS",
+          "steps": [
+            "Start OBS with the plugin.",
+            "Play a clip with sound in OBS.",
+            "Find the meter with the name of the stream.",
+            "Compare the left and the right meter."
+          ],
+          "result": "The two needles move with the clip."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "OBS runs, but its streams do not come.",
+          "cause": "The plugin is not in OBS, or OBS does not run at 48 kHz.",
+          "remedy": "Install the plugin with the M830, set OBS to 48 kHz and start OBS again."
+        },
+        {
+          "sign": "A meter is there, but its needle stays still.",
+          "cause": "The stream is silent or muted in OBS.",
+          "remedy": "Look at the mute and at the source in OBS."
+        },
+        {
+          "sign": "A screen shows NO TAP.",
+          "cause": "The Audio Tap does not run on this computer.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        }
+      ]
+    },
+    {
+      "model": "M830T",
+      "name": "OBS Counter",
+      "purpose": "The M830T shows the counts of the two timers in large digits, for a picture in OBS. It shows the same time as the timers in TIMING.",
+      "works": "TIMER A and TIMER B run in the Audio Tap. This module only shows them. You start, stop and set a timer on its own module in TIMING.",
+      "controls": [
+        {
+          "name": "TIMER A",
+          "does": "Shows the count of timer A.",
+          "match": [
+            "[data-og-screen=\"0\"]"
+          ]
+        },
+        {
+          "name": "TIMER B",
+          "does": "Shows the count of timer B.",
+          "match": [
+            "[data-og-screen=\"1\"]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "show a countdown to the show",
+          "steps": [
+            "Go to TIMING and set timer A.",
+            "Come back to this module.",
+            "Make sure that TIMER A shows the same count.",
+            "Take the picture of this window into OBS.",
+            "Start the timer in TIMING."
+          ],
+          "result": "The viewers see the count, and it is the same as in the studio."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The two screens show NO TAP.",
+          "cause": "The Audio Tap does not run on this computer.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        },
+        {
+          "sign": "The count does not move.",
+          "cause": "The timer is stopped.",
+          "remedy": "Start it on its module in TIMING."
+        }
+      ]
+    },
+    {
+      "model": "M830K",
+      "name": "OBS Clock",
+      "purpose": "The M830K shows the time of day together with the score of a game, for a picture in OBS. Each value has its own screen, so you can use one alone.",
+      "works": "The clock is the clock of this computer. The other screens show parts of the arena scoreboard: the period, the two scores and four penalties. Each part comes as its own stream over the network. A touch on a part picks the stream that it takes.",
+      "controls": [
+        {
+          "name": "TIME OF DAY",
+          "does": "Shows the hours, minutes and seconds.",
+          "match": [
+            "[data-og-screen=\"clock\"]"
+          ]
+        },
+        {
+          "name": "PERIOD",
+          "does": "Shows the period. Touch it to pick its stream.",
+          "match": [
+            "[data-sb-part=\"period\"]"
+          ]
+        },
+        {
+          "name": "HOME and VISITOR",
+          "does": "Show the two scores. Touch a score to pick its stream.",
+          "match": [
+            "[data-sb-part=\"home\"], [data-sb-part=\"visitor\"]"
+          ]
+        },
+        {
+          "name": "PENALTY screens",
+          "does": "Show the number of the player and the time that is left, two for each team. A screen is empty when there is no penalty.",
+          "match": [
+            "[data-sb-part*=\"penalty\"]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "put the clock and the score in a picture",
+          "steps": [
+            "Make sure that no screen shows dashes.",
+            "Take the picture of this window into OBS.",
+            "Cut the picture to the screens that you want.",
+            "Change the score in TIMING as a test."
+          ],
+          "result": "The picture has the correct time and the new score."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "A part shows dashes or stays dark.",
+          "cause": "Its stream does not arrive.",
+          "remedy": "Touch the part and pick its stream. Then look at the scoreboard controllers in TIMING."
+        },
+        {
+          "sign": "The time of day is wrong.",
+          "cause": "The clock of this computer is wrong.",
+          "remedy": "Set the clock of the computer."
+        }
+      ]
+    },
+    {
+      "model": "M830S",
+      "name": "OBS Scoreboard",
+      "purpose": "The M830S shows the whole arena scoreboard, for a picture in OBS. It has the game clock, the scores, the period, the penalties and the horn.",
+      "works": "The board shows only what it receives. The game runs in the Audio Tap, and each part of the board travels as its own stream. A touch on a part picks the stream that it takes. The game itself is controlled in TIMING.",
+      "controls": [
+        {
+          "name": "GAME CLOCK",
+          "does": "Shows the time of the game. Touch it to pick its stream.",
+          "match": [
+            "[data-sb-part=\"clock\"]"
+          ]
+        },
+        {
+          "name": "HOME and VISITOR",
+          "does": "Show the two scores. Touch a score to pick its stream.",
+          "match": [
+            "[data-sb-part=\"home\"], [data-sb-part=\"visitor\"]"
+          ]
+        },
+        {
+          "name": "PENALTY",
+          "does": "Shows two penalties for each team: the number of the player and the time.",
+          "match": [
+            "[data-sb-part*=\"penalty\"]"
+          ]
+        },
+        {
+          "name": "PERIOD",
+          "does": "Shows the period.",
+          "match": [
+            "[data-sb-part=\"period\"]"
+          ]
+        },
+        {
+          "name": "HORN",
+          "does": "Has a lamp that lights while the horn sounds.",
+          "match": [
+            "[data-sb-part=\"horn\"]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "show the scoreboard in a stream",
+          "steps": [
+            "Go to TIMING and set the game clock.",
+            "Come back and make sure that each part is lit.",
+            "Take the picture of this window into OBS.",
+            "Start the game clock in TIMING."
+          ],
+          "result": "The viewers see the same board as the people in the arena."
+        },
+        {
+          "title": "take one part from another stream",
+          "steps": [
+            "Touch the part, for example HOME.",
+            "Pick the stream in the list.",
+            "Wait until the digits come."
+          ],
+          "result": "This part follows the other stream. The other parts do not change."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "A part shows dashes or stays dark.",
+          "cause": "Its stream does not arrive.",
+          "remedy": "Touch the part and pick its stream. Then look at the scoreboard controllers in TIMING."
+        },
+        {
+          "sign": "The whole board is dark.",
+          "cause": "The Audio Tap does not run on this computer.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        }
+      ]
+    }
+  ]
+}

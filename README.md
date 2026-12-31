@@ -26,6 +26,285 @@ An OBS Studio plugin for Linux. It joins OBS and the [Ward-Beck Audio Tap](https
 - A muted OBS source is silent in the Tap. Filters are in, the OBS fader is not: the console has its own.
 - A Ward-Beck Audio Tap source is not sent back as a stream of its own (it would loop). It is in `OBS PROGRAM` and the tracks if you put it there.
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+- M830 OBS Plugin
+- M830L OBS Link
+- M830C Console OBS Meters
+- M830M OBS Channel Meters
+- M830T OBS Counter
+- M830K OBS Clock
+- M830S OBS Scoreboard
+
+### M830 OBS Plugin
+
+#### What it is for
+
+The M830 gives you the plugin that joins OBS and the Audio Tap. OBS (Open Broadcaster Software) is a free program that mixes and streams video.
+
+#### How it works
+
+The plugin adds two sources to OBS: WARD-BECK AUDIO TAP brings the sound of the console into OBS, and WARD-BECK METERS shows meters in the picture. The plugin also sends the sound of OBS to the Tap. There is a plugin for Linux. OBS and the Tap must run on the same computer, and OBS must be version 30 or later.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Version** | Shows the newest version of the plugin in green. It shows RELEASES when the version is not known. |
+| 2 | **DOWNLOAD FOR LINUX** | Downloads the plugin. On another system the key shows NOT YET and opens the list of versions. |
+| 3 | **ALSO IN THE TAP'S INSTALLER** | Tells you that the installer of the Tap also puts the plugin into OBS. |
+| 4 | **Steps** | Show how to install and use the plugin, in order. |
+| 5 | **README** | Opens the page with the full description. |
+
+#### How to bring the console into OBS
+
+1. Push DOWNLOAD FOR LINUX.
+2. Unpack the file.
+3. Run ./install.sh in the unpacked folder.
+4. Start OBS again.
+5. Add the source WARD-BECK AUDIO TAP in OBS.
+6. Pick MASTER in the settings of the source.
+
+**Result:** The meter of the source moves in OBS with the sound of the console.
+
+#### How to remove the plugin
+
+1. Close OBS.
+2. Open the unpacked folder.
+3. Run ./install.sh --remove.
+
+**Result:** OBS no longer has the Ward-Beck sources.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| OBS does not have the source after the installation. | OBS did not start again, or it is the Flatpak version, which cannot see the memory of the Tap. | Start OBS again. If it is the Flatpak version, use another OBS package. |
+| The source is there, but it is silent. | OBS does not run at 48 kHz, or the Tap does not run. | Set the sample rate of OBS to 48 kHz and start the Audio Tap. |
+| The key shows NOT YET. | There is no plugin for this system. | Use a computer with Linux. |
+
+### M830L OBS Link
+
+#### What it is for
+
+The M830L shows the sound paths between the console and OBS, in the two directions. Look at it first when OBS and the console do not hear each other.
+
+#### How it works
+
+The upper list has what the console offers to OBS. The lower list has the streams that come from OBS: the program, the tracks and the sources that you send. A mute in OBS makes the stream of a source silent. A filter in OBS changes the stream, but the fader of the source does not.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **CONSOLE › OBS** | Lists the buses of the console that OBS can take. |
+| 2 | **OBS › TAP lamp** | Lights when at least one stream comes from OBS. |
+| 3 | **OBS › TAP** | Lists up to six streams from OBS in green. NO OBS means that there are none, and MORE counts the others. |
+
+#### How to use the sound of OBS in the console
+
+1. Start OBS with the plugin.
+2. Wait until the lamp lights.
+3. Read the name of the stream in the lower list.
+4. Pick the flow with that name on a channel of the console.
+
+**Result:** The channel has the sound of OBS.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| OBS runs, but its streams do not come. | The plugin is not in OBS, or OBS does not run at 48 kHz. | Install the plugin with the M830, set OBS to 48 kHz and start OBS again. |
+| A stream is green, but silent. | The source is muted in OBS. | Turn the mute off in OBS. |
+| The fader in OBS does not change the level in the console. | The stream leaves the source before its fader. | Set the level on the channel of the console. |
+
+#### Good to know
+
+- The source in OBS offers the buses AUX 1 to AUX 4 as single lines.
+
+### M830C Console OBS Meters
+
+#### What it is for
+
+The M830C shows the level of each console bus that OBS can take. Use it to see that a bus has sound before you look for a fault in OBS.
+
+#### How it works
+
+Each small meter is one channel: MASTER left and right, then SUB 1 to SUB 8, then AUX 1 to AUX 8. A module has eight meters and more modules follow. The meters read the console, so they move also when OBS does not run.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Bus meters** | Show one bus or one side of it. 0 VU is −18 dBFS. |
+
+#### How to find out if a silent OBS source is the fault of the console
+
+1. Read in OBS which bus the source takes.
+2. Find the meter of that bus.
+3. Send sound to the bus on the console.
+4. Look at the needle.
+
+**Result:** If the needle moves, the console is good and the fault is in OBS. If it stays still, look at the console.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| All needles stay still. | No channel is sent to a bus, or the Audio Tap does not run. | Push up a channel with sound. Then start the Audio Tap if nothing moves. |
+| MASTER moves, but one SUB does not. | No channel is on that SUB. | Put a channel on the SUB. |
+
+### M830M OBS Channel Meters
+
+#### What it is for
+
+The M830M shows the level of every sound that OBS sends to the Audio Tap. It is the opposite of the M830C, which shows what the console offers.
+
+#### How it works
+
+The module makes one small meter for each channel of each stream of OBS. The meters come and go with the streams. More modules follow when there are more than eight channels.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Stream meters** | On the face when OBS sends streams. Show one channel of an OBS stream each. 0 VU is −18 dBFS. |
+| 2 | **NO OBS STREAMS** | Tells you that OBS sends nothing. NO TAP means that the Audio Tap does not answer. |
+
+#### How to check the sound that comes from OBS
+
+1. Start OBS with the plugin.
+2. Play a clip with sound in OBS.
+3. Find the meter with the name of the stream.
+4. Compare the left and the right meter.
+
+**Result:** The two needles move with the clip.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| OBS runs, but its streams do not come. | The plugin is not in OBS, or OBS does not run at 48 kHz. | Install the plugin with the M830, set OBS to 48 kHz and start OBS again. |
+| A meter is there, but its needle stays still. | The stream is silent or muted in OBS. | Look at the mute and at the source in OBS. |
+| A screen shows NO TAP. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. |
+
+### M830T OBS Counter
+
+#### What it is for
+
+The M830T shows the counts of the two timers in large digits, for a picture in OBS. It shows the same time as the timers in TIMING.
+
+#### How it works
+
+TIMER A and TIMER B run in the Audio Tap. This module only shows them. You start, stop and set a timer on its own module in TIMING.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **TIMER A** | Shows the count of timer A. |
+| 2 | **TIMER B** | Shows the count of timer B. |
+
+#### How to show a countdown to the show
+
+1. Go to TIMING and set timer A.
+2. Come back to this module.
+3. Make sure that TIMER A shows the same count.
+4. Take the picture of this window into OBS.
+5. Start the timer in TIMING.
+
+**Result:** The viewers see the count, and it is the same as in the studio.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The two screens show NO TAP. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. |
+| The count does not move. | The timer is stopped. | Start it on its module in TIMING. |
+
+### M830K OBS Clock
+
+#### What it is for
+
+The M830K shows the time of day together with the score of a game, for a picture in OBS. Each value has its own screen, so you can use one alone.
+
+#### How it works
+
+The clock is the clock of this computer. The other screens show parts of the arena scoreboard: the period, the two scores and four penalties. Each part comes as its own stream over the network. A touch on a part picks the stream that it takes.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **TIME OF DAY** | Shows the hours, minutes and seconds. |
+| 2 | **PERIOD** | Shows the period. Touch it to pick its stream. |
+| 3 | **HOME and VISITOR** | Show the two scores. Touch a score to pick its stream. |
+| 4 | **PENALTY screens** | Show the number of the player and the time that is left, two for each team. A screen is empty when there is no penalty. |
+
+#### How to put the clock and the score in a picture
+
+1. Make sure that no screen shows dashes.
+2. Take the picture of this window into OBS.
+3. Cut the picture to the screens that you want.
+4. Change the score in TIMING as a test.
+
+**Result:** The picture has the correct time and the new score.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| A part shows dashes or stays dark. | Its stream does not arrive. | Touch the part and pick its stream. Then look at the scoreboard controllers in TIMING. |
+| The time of day is wrong. | The clock of this computer is wrong. | Set the clock of the computer. |
+
+### M830S OBS Scoreboard
+
+#### What it is for
+
+The M830S shows the whole arena scoreboard, for a picture in OBS. It has the game clock, the scores, the period, the penalties and the horn.
+
+#### How it works
+
+The board shows only what it receives. The game runs in the Audio Tap, and each part of the board travels as its own stream. A touch on a part picks the stream that it takes. The game itself is controlled in TIMING.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **GAME CLOCK** | Shows the time of the game. Touch it to pick its stream. |
+| 2 | **HOME and VISITOR** | Show the two scores. Touch a score to pick its stream. |
+| 3 | **PENALTY** | Shows two penalties for each team: the number of the player and the time. |
+| 4 | **PERIOD** | Shows the period. |
+| 5 | **HORN** | Has a lamp that lights while the horn sounds. |
+
+#### How to show the scoreboard in a stream
+
+1. Go to TIMING and set the game clock.
+2. Come back and make sure that each part is lit.
+3. Take the picture of this window into OBS.
+4. Start the game clock in TIMING.
+
+**Result:** The viewers see the same board as the people in the arena.
+
+#### How to take one part from another stream
+
+1. Touch the part, for example HOME.
+2. Pick the stream in the list.
+3. Wait until the digits come.
+
+**Result:** This part follows the other stream. The other parts do not change.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| A part shows dashes or stays dark. | Its stream does not arrive. | Touch the part and pick its stream. Then look at the scoreboard controllers in TIMING. |
+| The whole board is dark. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. |
+<!-- /made:manual -->
+
 ## How to use
 
 <!-- made:use -->
