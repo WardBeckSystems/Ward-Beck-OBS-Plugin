@@ -42,15 +42,19 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "X-State",
+        "X-ParameterList",
+        "X-Blocks"
       ],
       "parameters": [
         {
           "path": "timer/a/running",
+          "group": "parameter",
           "kind": "bool"
         },
         {
           "path": "timer/b/running",
+          "group": "parameter",
           "kind": "bool"
         }
       ]
