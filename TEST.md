@@ -30,4 +30,4 @@ This procedure uses the live Tap. Do not do it while the console is on air.
 
 ## Last test
 
-2026-12-30: `cargo test` (16 passed). 2026-12-24: `cargo test` (15 passed) and the `gcc` header check (passed). `test/run.sh` and the procedure by hand: not run.
+2026-12-31: `cargo test --locked` (16 passed), the `gcc` header check (passed) and `test/run.sh` with OBS 32.2 on Linux (the plugin loaded, its Tap source played, `OBS PROGRAM` had the same samples as `AUX 3`, no memory leak, no stream left in shared memory). The Meters and Score pictures inside OBS and the procedure by hand: not run. 2026-12-30: `cargo test` (16 passed). 2026-12-24: `cargo test` (15 passed) and the `gcc` header check (passed). `test/run.sh` and the procedure by hand: not run.
