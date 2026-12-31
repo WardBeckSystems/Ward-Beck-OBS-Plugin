@@ -13,7 +13,7 @@
 
 import { racks, type RackFlow } from '../../src/audio/engine/racks';
 import { tapBase } from '../../src/core/tap-base';
-import { squareVuSvg, moveDial, SQVU_DEFS } from '../../src/modules/square-vu';
+import { squareVuSvg, moveDial, SQVU_DEFINITIONS } from '../../src/modules/square-vu';
 import { ShownTimer, shownFrames } from '../../src/modules/visible-loop';
 import { escapeMarkup } from '../../src/core/escape-markup';
 
@@ -42,7 +42,7 @@ interface FlowLevelsReply {
 /** Ensures the square-VU SVG (Scalable Vector Graphics) gradients (#sqvu-defs and #ir-vu-card / #ir-vu-lamp-bot) exist in the document. */
 export function installObsVuDefs(): void {
   if (!document.getElementById('sqvu-defs')) {
-    document.body.insertAdjacentHTML('beforeend', SQVU_DEFS);
+    document.body.insertAdjacentHTML('beforeend', SQVU_DEFINITIONS);
   }
   if (!document.getElementById('ir-vu-card')) {
     document.body.insertAdjacentHTML(
